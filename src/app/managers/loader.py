@@ -202,8 +202,10 @@ def collect_items(item_dtos: abc.Sequence[dto.ItemDto], /) -> ItemGroups:
     )
 
 
-async def load_datapack(item_pack_uri: AnyResource, gfx_pack_uri: AnyResource | None, /) -> None:
-    match await aio.read_resource(item_pack_uri):
+async def load_datapack(
+    item_pack_uri: AnyResource, gfx_pack_uri: AnyResource | None, /, session: aio.HTTPSession
+) -> None:
+    match await aio.read_resource(item_pack_uri, session):
         case Err(exc):
             _LOG.error(f"Could not read {item_pack_uri.uri}:", exc_info=exc)
             return
@@ -226,7 +228,7 @@ async def load_datapack(item_pack_uri: AnyResource, gfx_pack_uri: AnyResource | 
         _LOG.warning(f"{gfx_pack_uri=}, graphics pack not configured")
         return
 
-    match await aio.read_resource(gfx_pack_uri):
+    match await aio.read_resource(gfx_pack_uri, session):
         case Err(exc):
             _LOG.error(f"Could not read {gfx_pack_uri.uri}:", exc_info=exc)
             return

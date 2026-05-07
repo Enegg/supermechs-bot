@@ -2,7 +2,7 @@ import logging
 import pathlib
 from asyncio import AbstractEventLoop as AbstractEventLoop
 from http import HTTPMethod as HTTPMethod, HTTPStatus as HTTPStatus
-from typing import Any, Final, Self, cast as type_cast, overload
+from typing import Any, Self, cast as type_cast, overload
 
 import aiohttp
 import anyio
@@ -10,6 +10,7 @@ import anyio.to_thread
 import attrs
 import orjson
 import yarl
+from aiohttp import ClientSession as HTTPSession
 from monads.result import Err, Ok, Result
 
 from app.typeshed import AsyncFunc, StrPath
@@ -17,9 +18,6 @@ from app.utils import as_binary_unit
 from resources import AnyResource, FileResource, HttpResource
 
 _LOG = logging.getLogger("io")
-
-session: Final[aiohttp.ClientSession]
-"""Global HTTP session. Access via `from app import aio; aio.session`"""
 
 type HttpReadError = aiohttp.ClientError | ResponseNotOk
 
@@ -63,9 +61,8 @@ async def gather[T](*coros: AsyncFunc[[], T]) -> tuple[T, ...]:  # pyright: igno
 
 def client_session(
     connector: aiohttp.BaseConnector | None = None, loop: AbstractEventLoop | None = None
-) -> aiohttp.ClientSession:
+) -> HTTPSession:
     """Initialize application-scope :class:`~aiohttp.ClientSession`."""
-    global session
 
     # see `aiohttp.payload.JsonPayload`
     # aiohttp wants dumps(Any) -> str, then encodes it
@@ -79,14 +76,13 @@ def client_session(
     def _dumps(obj: object, /) -> Any:
         return _MockStr(orjson.dumps(obj))
 
-    session = aiohttp.ClientSession(
+    return HTTPSession(
         connector=connector,
         connector_owner=connector is None,
         loop=loop,
         timeout=aiohttp.ClientTimeout(total=30),
         json_serialize=_dumps,
     )
-    return session
 
 
 async def read_path(path: StrPath, /) -> Result[bytes, OSError]:
@@ -109,7 +105,7 @@ class ResponseNotOk(OSError):
         return cls(HTTPStatus(response.status))
 
 
-async def read_http(url: yarl.URL, /) -> Result[bytes, HttpReadError]:
+async def read_http(url: yarl.URL, /, session: HTTPSession) -> Result[bytes, HttpReadError]:
     _LOG.info("Request method=%s url=%s", HTTPMethod.GET, url)
 
     async with session.get(url) as response:
@@ -136,10 +132,12 @@ async def read_http(url: yarl.URL, /) -> Result[bytes, HttpReadError]:
     return Ok(content)
 
 
-async def read_resource(resource: AnyResource, /) -> Result[bytes, HttpReadError | OSError]:
+async def read_resource(
+    resource: AnyResource, /, session: HTTPSession
+) -> Result[bytes, HttpReadError | OSError]:
     match resource:
         case FileResource():
             return await read_path(resource.path)
 
         case HttpResource():
-            return await read_http(resource.url)
+            return await read_http(resource.url, session)

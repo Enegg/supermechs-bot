@@ -1,13 +1,9 @@
 from threading import Lock
-from typing import Final
 
 import anyio
 import anyio.to_thread
-import psutil
 
 from app.typeshed import StrPath
-
-BOT_PROCESS: Final = psutil.Process()
 
 
 def _file_sloc(path: StrPath, /) -> int:

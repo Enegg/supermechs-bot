@@ -23,6 +23,7 @@ from app import i18n, ui
 from app.assets import EMOJIS, ICONS, NULL_EMOJI, Colors
 from app.commands.mentions import command_mention
 from app.commands.plugins_factory import create_plugin
+from app.core import AppState
 from app.devtools import debug_components
 from app.gamerules import (
     ARENA_SIZE,
@@ -529,6 +530,7 @@ def item_name_autocomplete(
     filled_options: FilledOptions = type_cast("FilledOptions", inter.filled_options)
 
     items = packs.filter_items(
+        AppState.item_pack,
         slot=filled_options.get("slot"),
         element=filled_options.get("element"),
         rarity=filled_options.get("rarity"),
@@ -568,7 +570,7 @@ async def slash_item(
     """  # noqa: D400
     gettext = i18n.get_gettext(inter)
 
-    for item in packs.filter_items(slot, element, rarity, False):
+    for item in packs.filter_items(AppState.item_pack, slot, element, rarity, False):
         if item.name == name:
             break
 
@@ -595,7 +597,7 @@ async def slash_item(
 async def on_reloaded_lookup_interaction(inter: ui.MessageInteraction) -> None:
     component, ctx = parse_reloaded_component_id(inter.data.custom_id)
     gettext = i18n.get_gettext(inter)
-    item_pack = packs.get_item_pack()
+    item_pack = AppState.item_pack
     # If the bot (re)starts with a new item pack, and a summary of an item from previous
     # pack persists, interaction with it may lead to following scenarios:
     try:
@@ -1001,7 +1003,7 @@ async def slash_legacy_item(
     """
     gettext = i18n.get_gettext(inter)
 
-    for item in packs.filter_items(slot, element, rarity, True):
+    for item in packs.filter_items(AppState.item_pack, slot, element, rarity, True):
         if item.name == name:
             break
 
@@ -1021,7 +1023,7 @@ async def slash_legacy_item(
 async def on_legacy_lookup_interaction(inter: ui.MessageInteraction) -> None:
     component, ctx = parse_legacy_component_id(inter.data.custom_id)
     gettext = i18n.get_gettext(inter)
-    item_pack = packs.get_item_pack()
+    item_pack = AppState.item_pack
     # If the bot (re)starts with a new item pack, and a summary of an item from previous
     # pack persists, interaction with it may lead to following scenarios:
     try:

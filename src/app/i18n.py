@@ -2,14 +2,16 @@ import logging
 import typing
 from collections import abc
 from pathlib import Path
-from typing import Final, Literal, Protocol, cast as type_cast
+from typing import Literal, Protocol
 
 import attrs
 import msgspec
 
-from disnake import Locale, LocalizationProtocol
+from disnake import Locale
 
 from app import dto
+from app.core import AppState
+from app.core.state import LocaleInfo
 from app.typeshed import StrPath
 from app.utils import unset_to_default
 
@@ -65,30 +67,10 @@ type I18nKey = Literal[
     "boost-power",
 ]
 
-
 _LOG = logging.getLogger(__name__)
 FALLBACK_LOCALE = Locale.en_US
 FILE_EXT = ".toml"
 VALID_I18N_KEYS: abc.Set[I18nKey] = frozenset(typing.get_args(I18nKey.__value__))
-
-stats: Final[abc.Mapping[LocalePair[str], str]] = {}
-messages: Final[abc.Mapping[LocalePair[str], str]] = {}
-locale_info: Final[abc.Mapping[Locale, "LocaleInfo"]] = {}
-_command_locale: Final[abc.Mapping[str, abc.Mapping[str, str]]] = {}
-# provider only needs .get(_: str, /) -> Mapping[str, str] | None, which the above has
-localization_provider: Final = type_cast("LocalizationProtocol", _command_locale)
-
-locale_override: Locale | None = None
-
-
-def set_locale_override(locale: Locale) -> None:
-    global locale_override
-    locale_override = locale
-
-
-def remove_locale_override() -> None:
-    global locale_override
-    locale_override = None
 
 
 class HasLocale(Protocol):
@@ -104,7 +86,7 @@ class GetText:
         return get_message(self.locale, key, **format_kwargs)
 
     def get_stat_name(self, stat: ItemStat, /) -> str:
-        return _get(stats, stat, self.locale)
+        return _get(AppState.I18n.stats, stat, self.locale)
 
     def get_tier_name(self, tier: ItemRarity, /) -> str:
         return get_message(self.locale, "tier-" + tier.name)
@@ -127,7 +109,7 @@ def _get[KT](
 
 
 def get_message(locale: Locale, key: I18nKey, /, **format_kwargs: object) -> str:
-    msg = _get(messages, key, locale)
+    msg = _get(AppState.I18n.messages, key, locale)
 
     if format_kwargs:
         return msg.format_map(format_kwargs)
@@ -136,14 +118,9 @@ def get_message(locale: Locale, key: I18nKey, /, **format_kwargs: object) -> str
 
 
 def get_gettext(inter: HasLocale, /) -> GetText:
-    return GetText(inter.locale if locale_override is None else locale_override)
-
-
-class LocaleInfo(msgspec.Struct):
-    english_name: str
-    local_name: str
-    flag_emoji: str | None = None
-    region: str | None = None
+    return GetText(
+        inter.locale if AppState.I18n.locale_override is None else AppState.I18n.locale_override
+    )
 
 
 def _load_locale_file(path: Path, /) -> None:
@@ -161,7 +138,7 @@ def _load_locale_file(path: Path, /) -> None:
             _LOG.error("Invalid stat key: %s", key)
 
         else:
-            stats[stat, locale] = entry
+            AppState.I18n.stats[stat, locale] = entry
 
     if data.messages is not msgspec.UNSET:
         for key, message in data.messages.items():
@@ -169,12 +146,12 @@ def _load_locale_file(path: Path, /) -> None:
                 _LOG.error("Invalid i18n key: %s", key)
                 continue
 
-            messages[key, locale] = message
+            AppState.I18n.messages[key, locale] = message
 
     if data.commands is not msgspec.UNSET:
-        _command_locale[locale.value] = data.commands
+        AppState.I18n.command_locale[locale.value] = data.commands
 
-    locale_info[locale] = LocaleInfo(
+    AppState.I18n.locale_info[locale] = LocaleInfo(
         english_name=data.metadata.english_name,
         local_name=data.metadata.local_name,
         flag_emoji=unset_to_default(data.metadata.flag_emoji),
@@ -204,14 +181,14 @@ if __name__ == "__main__":
 
             for stat in ItemStat:
                 try:
-                    stats[stat, locale]
+                    AppState.I18n.stats[stat, locale]
 
                 except KeyError:
                     missing.append(stat.name)
 
             for key in typing.get_args(I18nKey.__value__):
                 try:
-                    messages[key, locale]
+                    AppState.I18n.messages[key, locale]
 
                 except KeyError:
                     missing.append(key)
