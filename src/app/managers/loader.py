@@ -6,15 +6,13 @@ from typing import NamedTuple
 import msgspec
 from monads.result import Err, Ok
 
-from app import aio, dto
+from app import aio, dto, init
 from app.structs import ItemMapping, ItemPack, SpritePack
 from resources import AnyResource, HttpResource
 
-from . import gfx, packs
-
 import supermechs.all as sm
 
-_LOG = logging.getLogger("managers")
+_LOG = logging.getLogger("init")
 
 
 def safe_decode[T](data: abc.Buffer | str, /, *, type: type[T]) -> T | None:
@@ -207,7 +205,7 @@ async def load_datapack(
 ) -> None:
     match await aio.read_resource(item_pack_uri, session):
         case Err(exc):
-            _LOG.error(f"Could not read {item_pack_uri.uri}:", exc_info=exc)
+            _LOG.error("Could not read %s:", item_pack_uri.uri, exc_info=exc)
             return
 
         case Ok(data):
@@ -222,7 +220,7 @@ async def load_datapack(
         legacy_items=item_groups.legacy,
         hidden_items=item_groups.hidden,
     )
-    packs.store_item_pack(item_pack)
+    init.set_item_pack(item_pack)
 
     if gfx_pack_uri is None:
         _LOG.warning(f"{gfx_pack_uri=}, graphics pack not configured")
@@ -230,7 +228,7 @@ async def load_datapack(
 
     match await aio.read_resource(gfx_pack_uri, session):
         case Err(exc):
-            _LOG.error(f"Could not read {gfx_pack_uri.uri}:", exc_info=exc)
+            _LOG.error("Could not read %s:", gfx_pack_uri.uri, exc_info=exc)
             return
 
         case Ok(gfx_data):
@@ -252,4 +250,4 @@ async def load_datapack(
             sprite_dto.image.replace("%url%", gfx_dto.base_url)
         )
 
-    gfx.set_sprite_pack(image_resources)
+    init.set_sprite_pack(image_resources)

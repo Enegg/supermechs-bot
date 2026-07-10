@@ -20,10 +20,9 @@ from disnake import Event, Localized, MessageFlags, OptionChoice
 from disnake.ext import commands
 
 from app import i18n, ui
-from app.assets import EMOJIS, ICONS, NULL_EMOJI, Colors
-from app.commands.mentions import command_mention
+from app.assets import EMOJIS, ICONS, Colors
 from app.commands.plugins_factory import create_plugin
-from app.core import AppState
+from app.core import AppState, state
 from app.devtools import debug_components
 from app.gamerules import (
     ARENA_SIZE,
@@ -34,7 +33,6 @@ from app.gamerules import (
     MAXED_ARENA_BUFFS,
     FoodPower,
 )
-from app.managers import gfx, packs
 from app.typeshed import CommandInteraction
 from resources import HttpResource
 
@@ -529,8 +527,7 @@ def item_name_autocomplete(
     """Autocomplete for items with regard for slot, element & rarity."""
     filled_options: FilledOptions = type_cast("FilledOptions", inter.filled_options)
 
-    items = packs.filter_items(
-        AppState.item_pack,
+    items = state.filter_items(
         slot=filled_options.get("slot"),
         element=filled_options.get("element"),
         rarity=filled_options.get("rarity"),
@@ -570,7 +567,7 @@ async def slash_item(
     """  # noqa: D400
     gettext = i18n.get_gettext(inter)
 
-    for item in packs.filter_items(AppState.item_pack, slot, element, rarity, False):
+    for item in state.filter_items(slot, element, rarity, False):
         if item.name == name:
             break
 
@@ -606,7 +603,7 @@ async def on_reloaded_lookup_interaction(inter: ui.MessageInteraction) -> None:
     # 1. The ID is invalid. Can't do much but disabling the view and/or sending a message:
     except KeyError:
         await inter.response.edit_message(components=ui.Container(
-            ui.TextDisplay(gettext("item-lookup-item-not-available", command=command_mention("item", inter))),
+            ui.TextDisplay(gettext("item-lookup-item-not-available", command=state.get_command_mention("item", inter))),
             accent_colour=Colors.error,
         ))  # fmt: skip
         return
@@ -627,7 +624,9 @@ async def on_reloaded_lookup_interaction(inter: ui.MessageInteraction) -> None:
         # we cannot easily tell if the item has not changed. (save for parsing the message and comparing item names)
         # If it did, it's going to confuse the user, so lets inform them (even if it didn't)
         await inter.followup.send(
-            gettext("item-lookup-item-changed-info", command=command_mention("item", inter)),
+            gettext(
+                "item-lookup-item-changed-info", command=state.get_command_mention("item", inter)
+            ),
             ephemeral=True,
         )
         return
@@ -751,7 +750,7 @@ def get_reloaded_item_summary(
         f"## {item.name}",
         f"*{' '.join(subtitle_parts)}*",
         f"-# {transform_range}",
-        f"{gettext('item-lookup-power-level')}: **{power_level}** {level_to_rank_emoji(ctx.level_index, NULL_EMOJI)}",
+        f"{gettext('item-lookup-power-level')}: **{power_level}** {level_to_rank_emoji(ctx.level_index, EMOJIS.NULL_EMOJI)}",
     ]
 
     # - - - - - - - - - - - - - - - - - - - - power required - - - - - - - - - - - - - - - - - - - -
@@ -878,7 +877,7 @@ def get_reloaded_item_summary(
                 add_component(ui.TextDisplay("\n".join(costs_lines)))
 
     # ------------------------------------------- image --------------------------------------------
-    if (sprite_url := gfx.get_image_url((item.id, stage.tier))) is not None:
+    if (sprite_url := state.get_image_url((item.id, stage.tier))) is not None:
         add_component(ui.MediaGallery(ui.media_gallery_item(sprite_url)))
     else:
         add_component(ui.TextDisplay(f"*{gettext('item-lookup-no-image')}*"))
@@ -1003,7 +1002,7 @@ async def slash_legacy_item(
     """
     gettext = i18n.get_gettext(inter)
 
-    for item in packs.filter_items(AppState.item_pack, slot, element, rarity, True):
+    for item in state.filter_items(slot, element, rarity, True):
         if item.name == name:
             break
 
@@ -1033,7 +1032,7 @@ async def on_legacy_lookup_interaction(inter: ui.MessageInteraction) -> None:
     except KeyError:
         await inter.response.edit_message(components=ui.Container(
             ui.TextDisplay(
-                gettext("item-lookup-item-not-available", command=command_mention("legacy-item", inter))
+                gettext("item-lookup-item-not-available", command=state.get_command_mention("legacy-item", inter))
             ),
             accent_colour=Colors.error,
         ))  # fmt: skip
@@ -1048,7 +1047,10 @@ async def on_legacy_lookup_interaction(inter: ui.MessageInteraction) -> None:
         # we cannot easily tell if the item has not changed. (save for parsing the message and comparing item names)
         # If it did, it's going to confuse the user, so lets inform them (even if it didn't)
         await inter.followup.send(
-            gettext("item-lookup-item-changed-info", command=command_mention("legacy-item", inter)),
+            gettext(
+                "item-lookup-item-changed-info",
+                command=state.get_command_mention("legacy-item", inter),
+            ),
             ephemeral=True,
         )
         return
@@ -1118,7 +1120,7 @@ def get_legacy_item_summary(
     if (tier_emoji := EMOJIS.get_card(tier)) is None:
         tier_emoji = EMOJIS.get_tier_circle(tier)
 
-    rank_emoji = EMOJIS.get_rank(ctx.level_index, NULL_EMOJI)
+    rank_emoji = EMOJIS.get_rank(ctx.level_index, EMOJIS.NULL_EMOJI)
     title_lines = [
         f"## {item.name}",
         f"*{' '.join(subtitle_parts)}* {tier_emoji}",
@@ -1205,7 +1207,7 @@ def get_legacy_item_summary(
                 add_component(ui.TextDisplay("\n".join(costs_lines)))
 
     # ------------------------------------------- image --------------------------------------------
-    if (sprite_url := gfx.get_image_url((item.id, tier))) is not None:
+    if (sprite_url := state.get_image_url((item.id, tier))) is not None:
         add_component(ui.MediaGallery(ui.media_gallery_item(sprite_url)))
     else:
         add_component(ui.TextDisplay(f"*{gettext('item-lookup-no-image')}*"))

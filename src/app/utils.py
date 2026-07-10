@@ -4,23 +4,35 @@ import pkgutil
 import reprlib
 import traceback
 from collections import ChainMap, abc
-from typing import Literal, get_args as get_type_args
+from threading import Lock
+from typing import Any, Final, Literal, NotRequired, TypedDict, get_args as get_type_args
 
+import anyio
+import anyio.to_thread
+import cattrs
 import msgspec
 
+from discord.entities import AnyEmoji, CustomEmoji, UnicodeEmoji
+from disnake import PartialEmoji
 from disnake.utils import utcnow as utcnow
 
 from app import paths
 from app.typeshed import StrPath
+from resources import AnyResource, from_uri
 
 __all__ = (
+    "CONVERTER",
     "as_binary_unit",
     "atoi_bin",
     "chain_maps",
     "format_exception",
+    "get_sloc",
     "limited_repr",
+    "normalize_traceback",
+    "strip_cwd",
     "unset_to_default",
     "utcnow",
+    "walk_extensions",
 )
 
 # https://en.wikipedia.org/wiki/Binary_prefix
@@ -162,3 +174,85 @@ def chain_maps[KT, VT](maps: abc.Sequence[abc.Mapping[KT, VT]], /) -> abc.Mappin
 def unset_to_default[T](v: T | msgspec.UnsetType, /, default: T = None) -> T:
     """Return `default` when `v` is :data:`msgspec.UNSET`, `v` otherwise."""
     return default if v is msgspec.UNSET else v
+
+
+def _file_sloc(path: StrPath, /) -> int:
+    sloc = 0
+
+    with open(path, encoding="utf-8") as file:  # noqa: PTH123
+        for line in map(str.lstrip, file):
+            if not line or line.startswith(("#", '"""')):
+                continue
+
+            sloc += 1
+
+    return sloc
+
+
+async def get_sloc(directory: StrPath = ".", /) -> int:
+    """Get the number of significant lines of code of python files within the directory."""
+    total: int = 0
+    write_lock = Lock()
+
+    def runner(path: StrPath, /) -> None:
+        nonlocal total
+        sloc = _file_sloc(path)
+        with write_lock:
+            total += sloc
+
+    async with anyio.create_task_group() as tg:
+        async for path in anyio.Path(directory).glob("**/*.py"):
+            tg.start_soon(anyio.to_thread.run_sync, runner, path)
+
+    return total
+
+
+CONVERTER: Final = cattrs.Converter()
+
+
+def _structure_resource(value: Any, cls: type) -> AnyResource:
+    assert isinstance(value, str)
+    return from_uri(value)
+
+
+CONVERTER.register_structure_hook_func(lambda x: x is AnyResource, _structure_resource)
+
+
+class EmojiDict(TypedDict, closed=True):
+    name: str
+    id: NotRequired[int | None]
+    animated: NotRequired[bool]
+
+
+def structure_emoji(dto: str | EmojiDict, /) -> AnyEmoji:
+    if isinstance(dto, str):
+        partial_emoji = PartialEmoji.from_str(dto)
+
+        if partial_emoji.id is None:
+            return UnicodeEmoji(partial_emoji.name)
+        return CustomEmoji(
+            id=partial_emoji.id, name=partial_emoji.name, animated=partial_emoji.animated
+        )
+
+    assert isinstance(dto, dict)
+
+    assert "name" in dto
+    assert type(dto["name"]) is str
+
+    if (id_ := dto.get("id")) is not None:
+        assert type(id_) is int
+        animated = dto.get("animated", False)
+        assert type(animated) is bool
+        return CustomEmoji(id=id_, name=dto["name"], animated=animated)
+
+    return UnicodeEmoji(dto["name"])
+
+
+def _structure_emoji(value: Any, cls: type) -> AnyEmoji:
+    return structure_emoji(value)
+
+
+CONVERTER.register_structure_hook_func(lambda x: x is AnyEmoji, _structure_emoji)
+
+
+del _structure_resource, _structure_emoji

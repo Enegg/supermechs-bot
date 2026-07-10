@@ -9,8 +9,7 @@ import attrs
 import dotenv
 
 from app import paths
-from app.cattrs_utils import CONVERTER
-from app.utils import chain_maps
+from app.utils import CONVERTER, chain_maps
 from resources import AnyResource, from_uri
 
 

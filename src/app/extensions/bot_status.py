@@ -13,9 +13,8 @@ from app.commands.plugins_factory import create_plugin
 from app.core import CONFIG, AppState
 from app.core.state import BotUserInfo
 from app.devtools import debug_components
-from app.system import get_sloc
 from app.typeshed import CommandInteraction
-from app.utils import as_binary_unit
+from app.utils import as_binary_unit, get_sloc
 from resources import HttpResource
 
 plugin = create_plugin(__name__)

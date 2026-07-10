@@ -6,7 +6,7 @@ import disnake
 from discord import ComponentLimits, markdown as md, text_to_file
 from disnake.ext import commands
 
-from app import devtools, i18n, paths, ui
+from app import devtools, i18n, init, paths, ui
 from app.assets import Colors
 from app.commands.plugins_factory import create_dev_plugin
 from app.core import AppState
@@ -187,9 +187,7 @@ async def _(inter: ui.MessageInteraction) -> None:
                 ctx = ctx.__replace__(last_reload_plugin_name=option_value)
 
         case ComponentIds.cmd_sync_button:
-            from app.commands import sync
-
-            await sync.sync_commands(AppState.bot)
+            await init.sync_commands(AppState.bot)
 
         case ComponentIds.reload_button:
             if ctx.last_reload_plugin_name is None:

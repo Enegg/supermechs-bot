@@ -64,7 +64,8 @@ def client_session(
 ) -> HTTPSession:
     """Initialize application-scope :class:`~aiohttp.ClientSession`."""
 
-    # see `aiohttp.payload.JsonPayload`
+    # see `aiohttp.payload.JsonPayload`:
+    # https://github.com/aio-libs/aiohttp/blob/64313cfc5024a316d85f34e7e77c9995a683e35f/aiohttp/payload.py#L441
     # aiohttp wants dumps(Any) -> str, then encodes it
     @attrs.define
     class _MockStr:
