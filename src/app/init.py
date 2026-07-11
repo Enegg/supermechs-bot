@@ -1,10 +1,9 @@
 # this is NOT meant to be __init__.py
 
 import logging
-import logging.config
-from pathlib import Path
-
-import rtoml
+import logging.handlers
+import pathlib
+import sys
 
 from discord import markdown as md
 from disnake import APISlashCommand, Client, HTTPException
@@ -12,10 +11,9 @@ from disnake.abc import Messageable
 from disnake.ext import commands
 
 from app.core import AppState
-from app.core.log import patch_file_handler
+from app.core.log import JsonFormatter, normalize_record_path
 from app.core.state import AppCommandIndex
 from app.structs import ItemPack, SpritePack
-from app.typeshed import StrPath
 
 _LOG = logging.getLogger(__name__)
 
@@ -44,11 +42,54 @@ async def sync_commands(bot: commands.InteractionBot, /) -> None:
             AppState.guild_command_mentions[index] = md.command_mention(command)
 
 
-def config_logging(path: StrPath, /) -> None:
+def config_logging(logs_dir: pathlib.Path, /) -> None:
     """Configure the logging module."""
-    config = rtoml.load(Path(path))["logging"]
-    patch_file_handler()
-    logging.config.dictConfig(config)
+    app_rotating_file = logs_dir / "log.jsonl"
+    disnake_rotating_file = logs_dir / "disnake_log.jsonl"
+    logs_dir.mkdir(exist_ok=True, parents=True)
+
+    simple_formatter = logging.Formatter(
+        fmt="{asctime} [{levelname:^8}] [{pathname}:{lineno}] {message}",
+        datefmt="%Y-%m-%d %H:%M:%S",
+        style="{",
+    )
+    json_formatter = JsonFormatter(fmt_keys={
+        "timestamp": "timestamp",
+        "level": "levelname",
+        "message": "message",
+        "logger": "name",
+        "module": "module",
+        "function": "funcName",
+        "line": "lineno",
+    })  # fmt: skip
+
+    stdout_handler = logging.StreamHandler(sys.stdout)
+    stdout_handler.level = logging.INFO
+    stdout_handler.formatter = simple_formatter
+    stdout_handler.filters = [normalize_record_path]
+
+    app_file_handler = logging.handlers.RotatingFileHandler(
+        app_rotating_file, maxBytes=1024 * 1024, backupCount=5, encoding="utf-8"
+    )
+    app_file_handler.level = logging.DEBUG
+    app_file_handler.formatter = json_formatter
+    app_file_handler.filters = [normalize_record_path]
+
+    disnake_file_handler = logging.handlers.RotatingFileHandler(
+        disnake_rotating_file, maxBytes=1024 * 1024, backupCount=5, encoding="utf-8"
+    )
+    disnake_file_handler.level = logging.DEBUG
+    disnake_file_handler.formatter = json_formatter
+    disnake_file_handler.filters = [normalize_record_path]
+
+    disnake_logger = logging.getLogger("disnake")
+    disnake_logger.level = logging.DEBUG
+    disnake_logger.handlers = [disnake_file_handler]
+    disnake_logger.propagate = False
+
+    logging.root.level = logging.INFO
+    logging.root.handlers = [stdout_handler, app_file_handler]
+    logging.root.filters = [normalize_record_path]
     logging.captureWarnings(True)
 
 
