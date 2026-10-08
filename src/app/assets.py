@@ -2,12 +2,13 @@
 
 import logging
 from collections import abc
-from typing import Final, final
+from typing import Final
 
 import attrs
 import rtoml
 
-from discord import AnyEmoji, UnicodeEmoji
+import disnake
+from discord import AnyEmoji, CustomEmoji, UnicodeEmoji
 from disnake import Color
 
 from app import paths
@@ -23,19 +24,7 @@ _LOG = logging.getLogger()
 NULL_EMOJI: Final = UnicodeEmoji("❔")
 NULL_COLOR: Final = Color.default()
 MISSING_IMAGE: Final = FileResource(paths.MISSING_PNG)
-
-
-@final
-class NoneEmoji:
-    """Emoji that converts to None."""
-
-    @staticmethod
-    def to_partial() -> None:
-        return None
-
-    @staticmethod
-    def to_asset() -> None:
-        return None
+CDN: Final = disnake.Asset.BASE
 
 
 @attrs.frozen
@@ -85,10 +74,11 @@ class Emojis:
     tier_divine_hollow: AnyEmoji = NULL_EMOJI
     tier_perk_hollow: AnyEmoji = NULL_EMOJI
 
-    def get_tier(self, field: sm.Item.Rarity, /, hollow: bool = False) -> AnyEmoji:
-        if hollow:
-            return getattr(self, f"tier_{field.name}_hollow")
-        return getattr(self, "tier_" + field.name)
+    def get_tier_circle(self, field: sm.Item.Rarity, /) -> AnyEmoji:
+        return getattr(self, f"tier_{field.name}")
+
+    def get_tier_ring(self, field: sm.Item.Rarity, /) -> AnyEmoji:
+        return getattr(self, f"tier_{field.name}_hollow")
 
     card_common: AnyEmoji = NULL_EMOJI
     card_rare: AnyEmoji = NULL_EMOJI
@@ -96,10 +86,10 @@ class Emojis:
     card_legendary: AnyEmoji = NULL_EMOJI
     card_mythical: AnyEmoji = NULL_EMOJI
 
-    def get_card(self, field: sm.Item.Rarity, /) -> AnyEmoji | None:
-        if field in (sm.Item.Rarity.divine, sm.Item.Rarity.perk):
-            return None
-        return getattr(self, "card_" + field.name)
+    def get_card[T](self, field: sm.Item.Rarity, /, default: T = None) -> AnyEmoji | T:
+        if field <= sm.Item.Rarity.mythical:
+            return getattr(self, "card_" + field.name)
+        return default
 
     power_kit_common: AnyEmoji = NULL_EMOJI
     power_kit_rare: AnyEmoji = NULL_EMOJI
@@ -169,7 +159,7 @@ class Emojis:
 
     ranks: abc.Sequence[AnyEmoji] = ()
 
-    def get_rank[T](self, rank: int, /, default: T = NULL_EMOJI) -> AnyEmoji | T:
+    def get_rank[T](self, rank: int, /, default: T = None) -> AnyEmoji | T:
         if rank < len(self.ranks):
             return self.ranks[rank]
         return default
@@ -209,10 +199,12 @@ class Icons:
 
         emoji = EMOJIS.get_item_slot(field)
 
-        if asset := emoji.to_asset():
-            return HttpResource.from_uri(asset.full_url)
+        if not isinstance(emoji, CustomEmoji):
+            return None
 
-        return None
+        return HttpResource.from_uri(
+            f"{CDN}/emojis/{emoji.id}.webp{'?animated=true' if emoji.animated else ''}"
+        )
 
 
 class Colors:
