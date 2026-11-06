@@ -5,14 +5,14 @@ import anyio
 import anyio.to_thread
 import psutil
 
-from app.typeshed import Pathish
+from app.typeshed import StrPath
 
 __all__ = ("get_ram_usage", "get_sloc")
 
 BOT_PROCESS: Final = psutil.Process()
 
 
-def _file_sloc(path: Pathish, /) -> int:
+def _file_sloc(path: StrPath, /) -> int:
     sloc = 0
 
     with open(path, encoding="utf-8") as file:  # noqa: PTH123
@@ -25,12 +25,12 @@ def _file_sloc(path: Pathish, /) -> int:
     return sloc
 
 
-async def get_sloc(directory: Pathish = ".", /) -> int:
+async def get_sloc(directory: StrPath = ".", /) -> int:
     """Get the number of significant lines of code of python files within the directory."""
     total: int = 0
     write_lock = Lock()
 
-    def runner(path: Pathish, /) -> None:
+    def runner(path: StrPath, /) -> None:
         nonlocal total
         sloc = _file_sloc(path)
         with write_lock:

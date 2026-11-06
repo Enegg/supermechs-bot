@@ -1,4 +1,3 @@
-import os
 from collections import abc
 from typing import TYPE_CHECKING, assert_type as assert_static_type
 
@@ -10,7 +9,7 @@ __all__ = (
     "ConvertibleToFloat",
     "ConvertibleToInt",
     "Factory",
-    "Pathish",
+    "StrPath",
     "SupportsGe",
     "SupportsGt",
     "SupportsLe",
@@ -20,7 +19,7 @@ __all__ = (
 
 type Factory[RetT] = abc.Callable[[], RetT]
 """0-argument callable returning an object of given type."""
-type Pathish = os.PathLike[str] | str
+type StrPath = _typeshed.StrPath
 """Path-like or a string representing a path."""
 type AsyncFunc[**P, RetT] = abc.Callable[P, abc.Awaitable[RetT]]
 """Function yielding an awaitable."""

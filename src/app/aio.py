@@ -13,7 +13,7 @@ from monads.result import Err, Ok, Result
 
 import disnake.http
 
-from app.typeshed import Pathish
+from app.typeshed import StrPath
 from app.utils import as_binary_unit
 from resources import AnyResource, FileResource, HttpResource
 
@@ -50,7 +50,7 @@ def client_session(client: disnake.http.HTTPClient, /) -> aiohttp.ClientSession:
     return session
 
 
-async def read_path(path: Pathish, /) -> Result[bytes, OSError]:
+async def read_path(path: StrPath, /) -> Result[bytes, OSError]:
     path = pathlib.Path(path)
     _LOG.info("Open path=%s", path)
 

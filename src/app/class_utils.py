@@ -9,7 +9,7 @@ import msgspec
 import rtoml
 
 from app.cattrs_utils import CONVERTER
-from app.typeshed import Pathish
+from app.typeshed import StrPath
 
 _repr_obj = reprlib.Repr()
 _repr_obj.maxdict = 20
@@ -47,7 +47,7 @@ class MappingParser:
     @classmethod
     def from_path(
         cls,
-        path: Pathish,
+        path: StrPath,
         loader: abc.Callable[[str], abc.Mapping[str, Any]] = rtoml.loads,
     ) -> Self:
         path = pathlib.Path(path)

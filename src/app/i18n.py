@@ -10,7 +10,7 @@ import msgspec
 from disnake import Locale, LocalizationProtocol
 
 from app.class_utils import unset_to_default
-from app.typeshed import Pathish
+from app.typeshed import StrPath
 
 from supermechs.enums import ItemRarity, ItemStat
 
@@ -195,7 +195,7 @@ def _load_locale_file(path: Path, /) -> None:
     )
 
 
-def load(directory: Pathish, /) -> None:
+def load(directory: StrPath, /) -> None:
     for subpath in Path(directory).glob(f"*{FILE_EXT}"):
         try:
             _load_locale_file(subpath)

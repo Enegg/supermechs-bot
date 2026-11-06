@@ -12,7 +12,7 @@ from typing import override
 import orjson
 import rtoml
 
-from app.typeshed import Pathish
+from app.typeshed import StrPath
 from app.utils import strip_cwd
 
 BUILTIN_KEYS = frozenset({
@@ -111,7 +111,7 @@ class JsonFormatter(logging.Formatter):
         return orjson.dumps(message_dict, default=str).decode()
 
 
-def config_logging(path: Pathish, /) -> None:
+def config_logging(path: StrPath, /) -> None:
     """Configure the logging module."""
     config = rtoml.load(Path(path))["logging"]
     patch_file_handler()

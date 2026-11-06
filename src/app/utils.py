@@ -8,7 +8,7 @@ from typing import Literal, get_args as get_type_args
 from disnake.utils import utcnow as utcnow
 
 from app import paths
-from app.typeshed import Pathish
+from app.typeshed import StrPath
 
 __all__ = ("as_binary_unit", "atoi_bin", "format_exception", "utcnow")
 
@@ -110,7 +110,7 @@ def format_exception(exc: BaseException, /) -> str:
     return "".join(tb.format())
 
 
-def strip_cwd(path: Pathish, /) -> str:
+def strip_cwd(path: StrPath, /) -> str:
     """Make path relative to the cwd. `{cwd}/pth` becomes `pth`.
 
     Raises
