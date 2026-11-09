@@ -9,15 +9,14 @@ import msgspec
 
 from disnake import Locale
 
-from app import dto
-from app.core import AppState
-from app.core.state import LocaleInfo
+from app import dto, paths
+from app.core import state
+from app.structs import LocaleInfo, LocalePair
 from app.typeshed import StrPath
 from app.utils import unset_to_default
 
 from supermechs.enums import ItemRarity, ItemStat
 
-type LocalePair[KT] = tuple[KT, Locale]
 type I18nKey = Literal[
     "command-dev",
     "command-running",
@@ -68,8 +67,6 @@ type I18nKey = Literal[
 ]
 
 _LOG = logging.getLogger(__name__)
-FALLBACK_LOCALE = Locale.en_US
-FILE_EXT = ".toml"
 VALID_I18N_KEYS: abc.Set[I18nKey] = frozenset(typing.get_args(I18nKey.__value__))
 
 
@@ -86,7 +83,7 @@ class GetText:
         return get_message(self.locale, key, **format_kwargs)
 
     def get_stat_name(self, stat: ItemStat, /) -> str:
-        return _get(AppState.I18n.stats, stat, self.locale)
+        return _get(state.i18n_stats, stat, self.locale)
 
     def get_tier_name(self, tier: ItemRarity, /) -> str:
         return get_message(self.locale, "tier-" + tier.name)
@@ -98,18 +95,18 @@ def _get[KT](
     if (value := mapping.get((key, locale))) is not None:
         return value
 
-    if (value := mapping.get((key, FALLBACK_LOCALE))) is not None:
+    if (value := mapping.get((key, state.FALLBACK_LOCALE))) is not None:
         _LOG.warning("Locale %s has no key %r", locale, key)
         mapping[key, locale] = value
         return value
 
     _LOG.error("Key %r does not exist", key)
-    value = mapping[key, locale] = mapping[key, FALLBACK_LOCALE] = str(key)
+    value = mapping[key, locale] = mapping[key, state.FALLBACK_LOCALE] = str(key)
     return value
 
 
 def get_message(locale: Locale, key: I18nKey, /, **format_kwargs: object) -> str:
-    msg = _get(AppState.I18n.messages, key, locale)
+    msg = _get(state.i18n_messages, key, locale)
 
     if format_kwargs:
         return msg.format_map(format_kwargs)
@@ -119,7 +116,7 @@ def get_message(locale: Locale, key: I18nKey, /, **format_kwargs: object) -> str
 
 def get_gettext(inter: HasLocale, /) -> GetText:
     return GetText(
-        inter.locale if AppState.I18n.locale_override is None else AppState.I18n.locale_override
+        inter.locale if state.debug_locale_override is None else state.debug_locale_override
     )
 
 
@@ -138,7 +135,7 @@ def _load_locale_file(path: Path, /) -> None:
             _LOG.error("Invalid stat key: %s", key)
 
         else:
-            AppState.I18n.stats[stat, locale] = entry
+            state.i18n_stats[stat, locale] = entry
 
     if data.messages is not msgspec.UNSET:
         for key, message in data.messages.items():
@@ -146,12 +143,12 @@ def _load_locale_file(path: Path, /) -> None:
                 _LOG.error("Invalid i18n key: %s", key)
                 continue
 
-            AppState.I18n.messages[key, locale] = message
+            state.i18n_messages[key, locale] = message
 
     if data.commands is not msgspec.UNSET:
-        AppState.I18n.command_locale[locale.value] = data.commands
+        state.i18n_command_locale[locale.value] = data.commands
 
-    AppState.I18n.locale_info[locale] = LocaleInfo(
+    state.locale_info[locale] = LocaleInfo(
         english_name=data.metadata.english_name,
         local_name=data.metadata.local_name,
         flag_emoji=unset_to_default(data.metadata.flag_emoji),
@@ -160,7 +157,7 @@ def _load_locale_file(path: Path, /) -> None:
 
 
 def load(directory: StrPath, /) -> None:
-    for subpath in Path(directory).glob(f"*{FILE_EXT}"):
+    for subpath in Path(directory).glob(f"*{paths.LOCALE_FILE_EXT}"):
         try:
             _load_locale_file(subpath)
 
@@ -175,20 +172,20 @@ if __name__ == "__main__":
 
         load(paths.LOCALE_DIR)
 
-        for file_path in paths.LOCALE_DIR.glob(f"*{FILE_EXT}"):
+        for file_path in paths.LOCALE_DIR.glob(f"*{paths.LOCALE_FILE_EXT}"):
             locale = Locale[file_path.stem]
             missing: list[str] = []
 
             for stat in ItemStat:
                 try:
-                    AppState.I18n.stats[stat, locale]
+                    state.i18n_stats[stat, locale]
 
                 except KeyError:
                     missing.append(stat.name)
 
             for key in typing.get_args(I18nKey.__value__):
                 try:
-                    AppState.I18n.messages[key, locale]
+                    state.i18n_messages[key, locale]
 
                 except KeyError:
                     missing.append(key)
