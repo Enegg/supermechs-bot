@@ -80,6 +80,7 @@ ignore = [
     "SIM105",    # try ... except exc: pass -> with suppress(exc); no thanks
     "SLF001",    # _member access; => pyright
     "T201",      # print
+    "TC001",     # move under TYPE_CHECKING
     "TC002",     # move under TYPE_CHECKING
 ]
 

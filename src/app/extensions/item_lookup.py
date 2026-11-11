@@ -19,10 +19,10 @@ from discord import (
 from disnake import Event, Localized, MessageFlags, OptionChoice
 from disnake.ext import commands
 
-from app import i18n, stuff, ui
+from app import i18n, structs, stuff, ui
 from app.assets import EMOJIS, ICONS, Colors
 from app.commands.plugins_factory import create_plugin
-from app.core import state
+from app.core.state import State
 from app.devtools import debug_components
 from app.gamerules import (
     ARENA_SIZE,
@@ -525,6 +525,7 @@ def item_name_autocomplete(
     inter: CommandInteraction, input: str, reloaded: bool
 ) -> AutocompleteReturnType:
     """Autocomplete for items with regard for slot, element & rarity."""
+    state = State.magically_get_state()
     filled_options: FilledOptions = type_cast("FilledOptions", inter.filled_options)
 
     items = stuff.filter_items(
@@ -565,7 +566,8 @@ async def slash_item(
     rarity:
         Remove suggestions below this rarity. {{ ITEM_TIER }}
     """  # noqa: D400
-    gettext = i18n.get_gettext(inter)
+    state = State.magically_get_state()
+    gettext = i18n.get_gettext(inter, state)
 
     for item in stuff.filter_items(state.item_pack.reloaded_items, slot, element, rarity):
         if item.name == name:
@@ -583,17 +585,18 @@ async def slash_item(
         level_index=len(levels) - 1,
         levels_page=ui.option_to_page_count(len(levels)),
     )
-    container = get_reloaded_item_summary(gettext, item, ctx)
+    container = get_reloaded_item_summary(gettext, item, ctx, state.sprite_pack)
     if __debug__:
-        debug_components(container)
+        debug_components(container, state.debug)
     await inter.response.send_message(
         components=container, flags=MessageFlags(is_components_v2=True)
     )
 
 
 async def on_reloaded_lookup_interaction(inter: ui.MessageInteraction) -> None:
+    state = State.magically_get_state()
     component, ctx = parse_reloaded_component_id(inter.data.custom_id)
-    gettext = i18n.get_gettext(inter)
+    gettext = i18n.get_gettext(inter, state)
     item_pack = state.item_pack
     # If the bot (re)starts with a new item pack, and a summary of an item from previous
     # pack persists, interaction with it may lead to following scenarios:
@@ -603,7 +606,7 @@ async def on_reloaded_lookup_interaction(inter: ui.MessageInteraction) -> None:
     # 1. The ID is invalid. Can't do much but disabling the view and/or sending a message:
     except KeyError:
         await inter.response.edit_message(components=ui.Container(
-            ui.TextDisplay(gettext("item-lookup-item-not-available", command=stuff.get_command_mention("item", inter))),
+            ui.TextDisplay(gettext("item-lookup-item-not-available", command=stuff.get_command_mention("item", inter, state))),
             accent_colour=Colors.error,
         ))  # fmt: skip
         return
@@ -620,12 +623,15 @@ async def on_reloaded_lookup_interaction(inter: ui.MessageInteraction) -> None:
         ctx = ctx.__replace__(
             stage_index=valid_stage_index, level_index=valid_level_index, levels_page=0
         )
-        await inter.response.edit_message(components=get_reloaded_item_summary(gettext, item, ctx))
+        await inter.response.edit_message(
+            components=get_reloaded_item_summary(gettext, item, ctx, state.sprite_pack)
+        )
         # we cannot easily tell if the item has not changed. (save for parsing the message and comparing item names)
         # If it did, it's going to confuse the user, so lets inform them (even if it didn't)
         await inter.followup.send(
             gettext(
-                "item-lookup-item-changed-info", command=stuff.get_command_mention("item", inter)
+                "item-lookup-item-changed-info",
+                command=stuff.get_command_mention("item", inter, state),
             ),
             ephemeral=True,
         )
@@ -676,9 +682,9 @@ async def on_reloaded_lookup_interaction(inter: ui.MessageInteraction) -> None:
                 "%s - unknown component: %r", ReloadedComponentIds.prefix, component
             )
 
-    container = get_reloaded_item_summary(gettext, item, ctx)
+    container = get_reloaded_item_summary(gettext, item, ctx, state.sprite_pack)
     if __debug__:
-        debug_components(container)
+        debug_components(container, state.debug)
     await inter.response.edit_message(components=container)
 
 
@@ -721,7 +727,7 @@ def parse_reloaded_component_id(
 
 
 def get_reloaded_item_summary(
-    gettext: i18n.GetText, item: sm.Item, ctx: ReloadedUIContext
+    gettext: i18n.GetText, item: sm.Item, ctx: ReloadedUIContext, sprite_pack: structs.SpritePack
 ) -> ui.Container:
     stage = item.stages[ctx.stage_index]
     levels = stage.levels
@@ -877,7 +883,7 @@ def get_reloaded_item_summary(
                 add_component(ui.TextDisplay("\n".join(costs_lines)))
 
     # ------------------------------------------- image --------------------------------------------
-    if (sprite_url := stuff.get_image_url((item.id, stage.tier))) is not None:
+    if (sprite_url := stuff.get_image_url((item.id, stage.tier), sprite_pack)) is not None:
         add_component(ui.MediaGallery(ui.media_gallery_item(sprite_url)))
     else:
         add_component(ui.TextDisplay(f"*{gettext('item-lookup-no-image')}*"))
@@ -1000,7 +1006,8 @@ async def slash_legacy_item(
     rarity:
         Remove suggestions below this rarity. {{ ITEM_TIER }}
     """
-    gettext = i18n.get_gettext(inter)
+    state = State.magically_get_state()
+    gettext = i18n.get_gettext(inter, state)
 
     for item in stuff.filter_items(state.item_pack.legacy_items, slot, element, rarity):
         if item.name == name:
@@ -1011,17 +1018,18 @@ async def slash_legacy_item(
         raise commands.UserInputError(msg)
 
     ctx = LegacyUIContext(item_id=item.id, level_index=0)
-    container = get_legacy_item_summary(gettext, item, ctx)
+    container = get_legacy_item_summary(gettext, item, ctx, state.sprite_pack)
     if __debug__:
-        debug_components(container)
+        debug_components(container, state.debug)
     await inter.response.send_message(
         components=container, flags=MessageFlags(is_components_v2=True)
     )
 
 
 async def on_legacy_lookup_interaction(inter: ui.MessageInteraction) -> None:
+    state = State.magically_get_state()
     component, ctx = parse_legacy_component_id(inter.data.custom_id)
-    gettext = i18n.get_gettext(inter)
+    gettext = i18n.get_gettext(inter, state)
     item_pack = state.item_pack
     # If the bot (re)starts with a new item pack, and a summary of an item from previous
     # pack persists, interaction with it may lead to following scenarios:
@@ -1032,7 +1040,7 @@ async def on_legacy_lookup_interaction(inter: ui.MessageInteraction) -> None:
     except KeyError:
         await inter.response.edit_message(components=ui.Container(
             ui.TextDisplay(
-                gettext("item-lookup-item-not-available", command=stuff.get_command_mention("legacy-item", inter))
+                gettext("item-lookup-item-not-available", command=stuff.get_command_mention("legacy-item", inter, state))
             ),
             accent_colour=Colors.error,
         ))  # fmt: skip
@@ -1043,13 +1051,15 @@ async def on_legacy_lookup_interaction(inter: ui.MessageInteraction) -> None:
     if len(item.stages[0].levels) < ctx.level_index:
         valid_level_index = min(ctx.level_index, len(item.stages[0].levels) - 1)
         ctx = ctx.__replace__(level_index=valid_level_index)
-        await inter.response.edit_message(components=get_legacy_item_summary(gettext, item, ctx))
+        await inter.response.edit_message(
+            components=get_legacy_item_summary(gettext, item, ctx, state.sprite_pack)
+        )
         # we cannot easily tell if the item has not changed. (save for parsing the message and comparing item names)
         # If it did, it's going to confuse the user, so lets inform them (even if it didn't)
         await inter.followup.send(
             gettext(
                 "item-lookup-item-changed-info",
-                command=stuff.get_command_mention("legacy-item", inter),
+                command=stuff.get_command_mention("legacy-item", inter, state),
             ),
             ephemeral=True,
         )
@@ -1073,9 +1083,9 @@ async def on_legacy_lookup_interaction(inter: ui.MessageInteraction) -> None:
                 "%s - unknown component: %r", LegacyComponentIds.prefix, component
             )
 
-    container = get_legacy_item_summary(gettext, item, ctx)
+    container = get_legacy_item_summary(gettext, item, ctx, state.sprite_pack)
     if __debug__:
-        debug_components(container)
+        debug_components(container, state.debug)
     await inter.response.edit_message(components=container)
 
 
@@ -1099,7 +1109,7 @@ def parse_legacy_component_id(id: str, /) -> tuple[LegacyComponentIds.AnyId | st
 
 
 def get_legacy_item_summary(
-    gettext: i18n.GetText, item: sm.Item, ctx: LegacyUIContext
+    gettext: i18n.GetText, item: sm.Item, ctx: LegacyUIContext, sprite_pack: structs.SpritePack
 ) -> ui.Container:
     tier = item.stages[0].tier
     levels = item.stages[0].levels
@@ -1207,7 +1217,7 @@ def get_legacy_item_summary(
                 add_component(ui.TextDisplay("\n".join(costs_lines)))
 
     # ------------------------------------------- image --------------------------------------------
-    if (sprite_url := stuff.get_image_url((item.id, tier))) is not None:
+    if (sprite_url := stuff.get_image_url((item.id, tier), sprite_pack)) is not None:
         add_component(ui.MediaGallery(ui.media_gallery_item(sprite_url)))
     else:
         add_component(ui.TextDisplay(f"*{gettext('item-lookup-no-image')}*"))

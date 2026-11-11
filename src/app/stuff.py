@@ -3,15 +3,15 @@ from collections import abc
 import discord.markdown as md
 from disnake import ApplicationCommandInteraction
 
-from app.core import state
-from app.structs import AppCommandIndex, CommandName, SpriteKey
+from app import structs
+from app.core.state import State
 from app.typeshed import Interaction
 from resources import HttpResource
 
 import supermechs.all as sm
 
 
-def get_command_mention(name: CommandName, /, inter: Interaction) -> str:
+def get_command_mention(name: structs.CommandName, /, inter: Interaction, state: State) -> str:
     # CommandInteraction carries enough data to reliably create a command mention
     if isinstance(inter, ApplicationCommandInteraction):
         return md.command_mention(inter.data)
@@ -24,7 +24,7 @@ def get_command_mention(name: CommandName, /, inter: Interaction) -> str:
 
     if inter.guild_id is not None:
         mention = state.guild_command_mentions.get(
-            AppCommandIndex(name=name, guild_id=inter.guild_id)
+            structs.AppCommandIndex(name=name, guild_id=inter.guild_id)
         )
 
         if mention is not None:
@@ -33,8 +33,8 @@ def get_command_mention(name: CommandName, /, inter: Interaction) -> str:
     return f"/{name}"
 
 
-def get_image_url(key: SpriteKey, /) -> str | None:
-    resource = state.sprite_pack.get(key)
+def get_image_url(key: structs.SpriteKey, /, sprite_pack: structs.SpritePack) -> str | None:
+    resource = sprite_pack.images.get(key)
 
     if isinstance(resource, HttpResource):
         return resource.uri
