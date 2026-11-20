@@ -110,23 +110,20 @@ class GetText:
         return get_message(self.locale, "tier-" + tier.name)
 
 
-def _get[KT](store: abc.MutableMapping[LocalePair[KT], str], key: KT, locale: Locale) -> str:
-    try:
-        return store[key, locale]
-
-    except KeyError:
-        try:
-            value = store[key, FALLBACK_LOCALE]
-
-        except KeyError:
-            _LOG.error("Key %s does not exist", key)
-            value = store[key, locale] = store[key, FALLBACK_LOCALE] = str(key)
-
-        else:
-            _LOG.warning("Locale %s has no key %r", locale, key)
-            store[key, locale] = value
-
+def _get[KT](
+    mapping: abc.MutableMapping[LocalePair[KT], str], key: KT, locale: Locale
+) -> str:
+    if (value := mapping.get((key, locale))) is not None:
         return value
+
+    if (value := mapping.get((key, FALLBACK_LOCALE))) is not None:
+        _LOG.warning("Locale %s has no key %r", locale, key)
+        mapping[key, locale] = value
+        return value
+
+    _LOG.error("Key %r does not exist", key)
+    value = mapping[key, locale] = mapping[key, FALLBACK_LOCALE] = str(key)
+    return value
 
 
 def get_message(locale: Locale, key: I18nKey, /, **format_kwargs: object) -> str:
