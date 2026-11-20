@@ -55,6 +55,7 @@ class State:
     guild_command_mentions: Final[abc.MutableMapping[structs.AppCommandIndex, str]] = attrs.Factory(
         dict
     )
+    loaded_plugins: Final[abc.MutableSequence[str]] = attrs.Factory(list)
 
     item_pack: structs.ItemPack = attrs.Factory(structs.ItemPack)
     sprite_pack: structs.SpritePack = attrs.Factory(structs.SpritePack)
