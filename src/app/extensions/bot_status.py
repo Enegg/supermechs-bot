@@ -26,7 +26,7 @@ async def slash_frantic(inter: CommandInteraction) -> None:
 @plugin.slash_command(name="info")
 async def slash_info(inter: CommandInteraction) -> None:
     """Display information about the bot."""
-    state: State = State.magically_get_state()
+    state = State.magically_get_state()
     components: ui.MessageComponents = []
     container, add_component = ui.container(accent_color=inter.me.color)
     components.append(container)

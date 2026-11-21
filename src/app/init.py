@@ -42,7 +42,7 @@ VALID_I18N_KEYS: abc.Set[structs.I18nKey] = frozenset(typing.get_args(structs.I1
 
 def load_plugins(package: str, /, state: State) -> None:
     if (spec := importlib.util.find_spec(package)) is None:
-        _LOG.error("Unable to find root module %r", package)
+        _LOG.error("Package %r not found", package)
         return
 
     if spec.submodule_search_locations is None:
