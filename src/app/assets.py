@@ -2,28 +2,28 @@
 
 import logging
 from collections import abc
-from typing import Final
+from typing import Any, ClassVar, Final
 
 import attrs
-import rtoml
 
 import disnake
 from discord import AnyEmoji, CustomEmoji, UnicodeEmoji
 from disnake import Color
 
 from app import paths
-from app.utils import CONVERTER, chain_maps
+from app.conversion import CONVERTER
+from app.utils import chain_maps, read_and_parse_file
 from resources import AnyResource, FileResource, HttpResource
 
 import supermechs.all as sm
 
-_LOG = logging.getLogger("assets")
+_LOG = logging.getLogger("app.init")
 CDN: Final = disnake.Asset.BASE
 
 
 @attrs.frozen
 class Emojis:
-    NULL_EMOJI = UnicodeEmoji("❔")
+    NULL_EMOJI: ClassVar[Final] = UnicodeEmoji("❔")
 
     item_slot_torso: AnyEmoji = NULL_EMOJI
     item_slot_legs: AnyEmoji = NULL_EMOJI
@@ -169,7 +169,7 @@ class Emojis:
 
 @attrs.frozen
 class Icons:
-    MISSING_IMAGE = FileResource(paths.MISSING_PNG)
+    MISSING_IMAGE: ClassVar[Final] = FileResource(paths.MISSING_PNG)
 
     item_slot_torso: AnyResource | None = None
     item_slot_legs: AnyResource | None = None
@@ -241,7 +241,14 @@ class Assets:
 
 
 def load_assets() -> tuple[Emojis, Icons, Assets]:
-    assets_data = rtoml.loads(paths.ASSETS_TOML.read_text(encoding="utf-8"))
+    match read_and_parse_file(paths.ASSETS_TOML, type=abc.Mapping[str, Any]):
+        case None, exc:
+            _LOG.error("Failed to read %r:", paths.ASSETS_TOML, exc_info=exc)
+            return Emojis(), Icons(), Assets(())
+
+        case assets_data, None:
+            pass
+
     sources: list[abc.Mapping[str, str]] = []
 
     emojis_overrides: abc.Mapping[str, str] | None = assets_data.get("emoji_overrides")
@@ -249,10 +256,13 @@ def load_assets() -> tuple[Emojis, Icons, Assets]:
     if emojis_overrides is not None:
         sources.append(emojis_overrides)
 
-    if paths.EMOJIS_TOML.exists():
-        sources.append(rtoml.loads(paths.EMOJIS_TOML.read_text(encoding="utf-8")))
-    else:
-        _LOG.warning("Emojis not cached")
+    match read_and_parse_file(paths.EMOJIS_TOML, type=abc.Mapping[str, Any]):
+        case None, FileNotFoundError():
+            _LOG.warning("%s doesn't exist", paths.EMOJIS_TOML)
+        case None, exc:
+            _LOG.warning("Failed to read emoji cache:", exc_info=exc)
+        case emoji_cache_data, None:
+            sources.append(emoji_cache_data)
 
     emojis = CONVERTER.structure(chain_maps(sources), Emojis)
     assets = CONVERTER.structure(assets_data["misc"], Assets)

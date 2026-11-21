@@ -1,35 +1,23 @@
 import enum
 import os
+import pathlib
 import reprlib
+import threading
 import traceback
 from collections import ChainMap, abc
-from threading import Lock
-from typing import (
-    Any,
-    Final,
-    Literal,
-    NamedTuple,
-    NotRequired,
-    TypedDict,
-    get_args as get_type_args,
-)
+from typing import Literal, NamedTuple, get_args as get_type_args
 
 import anyio
 import anyio.to_thread
-import cattrs
 import msgspec
-from monads.result import Err, Ok, Result
+import rtoml
 
-from discord.entities import AnyEmoji, CustomEmoji, UnicodeEmoji
-from disnake import PartialEmoji
 from disnake.utils import utcnow as utcnow
 
 from app import paths
-from app.typeshed import StrPath
-from resources import AnyResource, from_uri
+from app.typeshed import ResultTuple, StrPath
 
 __all__ = (
-    "CONVERTER",
     "as_binary_unit",
     "async_result",
     "atoi_bin",
@@ -184,7 +172,7 @@ class SourceStats(NamedTuple):
 async def get_source_stats(directory: StrPath = ".", /) -> SourceStats:
     """Get statistics about python source files within a directory."""
     total_lines = total_chars = significant_lines = classes = functions = 0
-    write_lock = Lock()
+    write_lock = threading.Lock()
 
     def runner(path: StrPath, /) -> None:
         nonlocal total_lines, total_chars, significant_lines, classes, functions
@@ -231,60 +219,50 @@ def try_enum[E: enum.Enum](key: str, enum_type: type[E]) -> E | None:
 
 async def async_result[T, E: BaseException](
     coro: abc.Awaitable[T], /, *excs: type[E]
-) -> Result[T, E]:
+) -> ResultTuple[T, E]:
     try:
-        return Ok(await coro)
+        return await coro, None
 
     except excs as err:
-        return Err(err)
+        return None, err
 
 
-CONVERTER: Final = cattrs.Converter()
+def read_and_parse_file[T](
+    path: StrPath, /, *, type: type[T]
+) -> ResultTuple[T, OSError | rtoml.TomlParsingError | msgspec.DecodeError]:
+    path = pathlib.Path(path)
 
+    match path.suffix:
+        case ".toml":
+            try:
+                toml_text = path.read_text(encoding="utf-8")
+            except OSError as exc:
+                return None, exc
 
-def _structure_resource(value: Any, cls: type) -> AnyResource:
-    assert isinstance(value, str)
-    return from_uri(value)
+            try:
+                toml_dict = rtoml.loads(toml_text)
+            except rtoml.TomlParsingError as exc:
+                return None, exc
 
+            try:
+                obj = msgspec.convert(toml_dict, type=type)
+            except msgspec.DecodeError as exc:
+                return None, exc
 
-CONVERTER.register_structure_hook_func(lambda x: x is AnyResource, _structure_resource)
+            return obj, None
 
+        case ".json":
+            try:
+                json_bytes = path.read_bytes()
+            except OSError as exc:
+                return None, exc
 
-class EmojiDict(TypedDict, closed=True):
-    name: str
-    id: NotRequired[int | None]
-    animated: NotRequired[bool]
+            try:
+                obj = msgspec.json.decode(json_bytes, type=type)
+            except msgspec.DecodeError as exc:
+                return None, exc
 
+            return obj, None
 
-def structure_emoji(dto: str | EmojiDict, /) -> AnyEmoji:
-    if isinstance(dto, str):
-        partial_emoji = PartialEmoji.from_str(dto)
-
-        if partial_emoji.id is None:
-            return UnicodeEmoji(partial_emoji.name)
-        return CustomEmoji(
-            id=partial_emoji.id, name=partial_emoji.name, animated=partial_emoji.animated
-        )
-
-    assert isinstance(dto, dict)
-
-    assert "name" in dto
-    assert type(dto["name"]) is str
-
-    if (id_ := dto.get("id")) is not None:
-        assert type(id_) is int
-        animated = dto.get("animated", False)
-        assert type(animated) is bool
-        return CustomEmoji(id=id_, name=dto["name"], animated=animated)
-
-    return UnicodeEmoji(dto["name"])
-
-
-def _structure_emoji(value: Any, cls: type) -> AnyEmoji:
-    return structure_emoji(value)
-
-
-CONVERTER.register_structure_hook_func(lambda x: x is AnyEmoji, _structure_emoji)
-
-
-del _structure_resource, _structure_emoji
+        case unknown:
+            return None, OSError(f"Unknown file type: {unknown!r}")

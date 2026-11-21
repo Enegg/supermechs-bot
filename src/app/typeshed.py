@@ -37,3 +37,5 @@ type Interaction = disnake.Interaction[Bot]
 type CommandInteraction = disnake.CommandInteraction[Bot]
 type MessageInteraction = disnake.MessageInteraction[Bot]
 type ModalInteraction = disnake.ModalInteraction[Bot]
+
+type ResultTuple[T, E] = tuple[T, None] | tuple[None, E]
