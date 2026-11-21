@@ -19,12 +19,10 @@ from discord import (
 from disnake import Event, Localized, MessageFlags, OptionChoice
 from disnake.ext import commands
 
-from app import i18n, structs, stuff, ui
+from app import const, i18n, structs, stuff, ui
 from app.assets import EMOJIS, ICONS, Colors
 from app.commands.plugins_factory import create_plugin
-from app.core.state import State
-from app.devtools import debug_components
-from app.gamerules import (
+from app.const import (
     ARENA_SIZE,
     LEGACY_PK_POWER,
     MAX_RANGE,
@@ -33,6 +31,8 @@ from app.gamerules import (
     MAXED_ARENA_BUFFS,
     FoodPower,
 )
+from app.core.state import State
+from app.devtools import debug_components
 from app.typeshed import CommandInteraction
 from resources import HttpResource
 
@@ -756,7 +756,7 @@ def get_reloaded_item_summary(
         f"## {item.name}",
         f"*{' '.join(subtitle_parts)}*",
         f"-# {transform_range}",
-        f"{gettext('item-lookup-power-level')}: **{power_level}** {level_to_rank_emoji(ctx.level_index, EMOJIS.NULL_EMOJI)}",
+        f"{gettext('item-lookup-power-level')}: **{power_level}** {level_to_rank_emoji(ctx.level_index, const.NULL_EMOJI)}",
     ]
 
     # - - - - - - - - - - - - - - - - - - - - power required - - - - - - - - - - - - - - - - - - - -
@@ -1130,7 +1130,7 @@ def get_legacy_item_summary(
     if (tier_emoji := EMOJIS.get_card(tier)) is None:
         tier_emoji = EMOJIS.get_tier_circle(tier)
 
-    rank_emoji = EMOJIS.get_rank(ctx.level_index, EMOJIS.NULL_EMOJI)
+    rank_emoji = EMOJIS.get_rank(ctx.level_index, const.NULL_EMOJI)
     title_lines = [
         f"## {item.name}",
         f"*{' '.join(subtitle_parts)}* {tier_emoji}",

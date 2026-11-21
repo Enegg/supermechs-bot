@@ -2,73 +2,69 @@
 
 import logging
 from collections import abc
-from typing import Any, ClassVar, Final
+from typing import Any, Final
 
 import attrs
 
-import disnake
-from discord import AnyEmoji, CustomEmoji, UnicodeEmoji
+from discord import AnyEmoji, CustomEmoji
 from disnake import Color
 
-from app import paths
+from app import const, paths
 from app.conversion import CONVERTER
 from app.utils import chain_maps, read_and_parse_file
-from resources import AnyResource, FileResource, HttpResource
+from resources import AnyResource, HttpResource
 
 import supermechs.all as sm
 
 _LOG = logging.getLogger("app.init")
-CDN: Final = disnake.Asset.BASE
 
 
 @attrs.frozen
 class Emojis:
-    NULL_EMOJI: ClassVar[Final] = UnicodeEmoji("❔")
-
-    item_slot_torso: AnyEmoji = NULL_EMOJI
-    item_slot_legs: AnyEmoji = NULL_EMOJI
-    item_slot_drone: AnyEmoji = NULL_EMOJI
-    item_slot_side_weapon: AnyEmoji = NULL_EMOJI
-    item_slot_top_weapon: AnyEmoji = NULL_EMOJI
-    item_slot_charge: AnyEmoji = NULL_EMOJI
-    item_slot_teleport: AnyEmoji = NULL_EMOJI
-    item_slot_hook: AnyEmoji = NULL_EMOJI
-    item_slot_shield: AnyEmoji = NULL_EMOJI
-    item_slot_module: AnyEmoji = NULL_EMOJI
-    item_slot_perk: AnyEmoji = NULL_EMOJI
-    item_slot_kit: AnyEmoji = NULL_EMOJI
+    item_slot_torso: AnyEmoji = const.NULL_EMOJI
+    item_slot_legs: AnyEmoji = const.NULL_EMOJI
+    item_slot_drone: AnyEmoji = const.NULL_EMOJI
+    item_slot_side_weapon: AnyEmoji = const.NULL_EMOJI
+    item_slot_top_weapon: AnyEmoji = const.NULL_EMOJI
+    item_slot_charge: AnyEmoji = const.NULL_EMOJI
+    item_slot_teleport: AnyEmoji = const.NULL_EMOJI
+    item_slot_hook: AnyEmoji = const.NULL_EMOJI
+    item_slot_shield: AnyEmoji = const.NULL_EMOJI
+    item_slot_module: AnyEmoji = const.NULL_EMOJI
+    item_slot_perk: AnyEmoji = const.NULL_EMOJI
+    item_slot_kit: AnyEmoji = const.NULL_EMOJI
 
     def get_item_slot(self, field: sm.Item.Slot, /) -> AnyEmoji:
         return getattr(self, "item_slot_" + field.name)
 
-    mech_slot_right_side_weapon: AnyEmoji = NULL_EMOJI
-    mech_slot_left_side_weapon: AnyEmoji = NULL_EMOJI
-    mech_slot_right_top_weapon: AnyEmoji = NULL_EMOJI
-    mech_slot_left_top_weapon: AnyEmoji = NULL_EMOJI
+    mech_slot_right_side_weapon: AnyEmoji = const.NULL_EMOJI
+    mech_slot_left_side_weapon: AnyEmoji = const.NULL_EMOJI
+    mech_slot_right_top_weapon: AnyEmoji = const.NULL_EMOJI
+    mech_slot_left_top_weapon: AnyEmoji = const.NULL_EMOJI
 
-    element_other: AnyEmoji = NULL_EMOJI
-    element_physical: AnyEmoji = NULL_EMOJI
-    element_explosive: AnyEmoji = NULL_EMOJI
-    element_electric: AnyEmoji = NULL_EMOJI
-    element_combined: AnyEmoji = NULL_EMOJI
+    element_other: AnyEmoji = const.NULL_EMOJI
+    element_physical: AnyEmoji = const.NULL_EMOJI
+    element_explosive: AnyEmoji = const.NULL_EMOJI
+    element_electric: AnyEmoji = const.NULL_EMOJI
+    element_combined: AnyEmoji = const.NULL_EMOJI
 
     def get_element(self, field: sm.Item.Element, /) -> AnyEmoji:
         return getattr(self, "element_" + field.name)
 
-    tier_common: AnyEmoji = NULL_EMOJI
-    tier_rare: AnyEmoji = NULL_EMOJI
-    tier_epic: AnyEmoji = NULL_EMOJI
-    tier_legendary: AnyEmoji = NULL_EMOJI
-    tier_mythical: AnyEmoji = NULL_EMOJI
-    tier_divine: AnyEmoji = NULL_EMOJI
-    tier_perk: AnyEmoji = NULL_EMOJI
-    tier_common_hollow: AnyEmoji = NULL_EMOJI
-    tier_rare_hollow: AnyEmoji = NULL_EMOJI
-    tier_epic_hollow: AnyEmoji = NULL_EMOJI
-    tier_legendary_hollow: AnyEmoji = NULL_EMOJI
-    tier_mythical_hollow: AnyEmoji = NULL_EMOJI
-    tier_divine_hollow: AnyEmoji = NULL_EMOJI
-    tier_perk_hollow: AnyEmoji = NULL_EMOJI
+    tier_common: AnyEmoji = const.NULL_EMOJI
+    tier_rare: AnyEmoji = const.NULL_EMOJI
+    tier_epic: AnyEmoji = const.NULL_EMOJI
+    tier_legendary: AnyEmoji = const.NULL_EMOJI
+    tier_mythical: AnyEmoji = const.NULL_EMOJI
+    tier_divine: AnyEmoji = const.NULL_EMOJI
+    tier_perk: AnyEmoji = const.NULL_EMOJI
+    tier_common_hollow: AnyEmoji = const.NULL_EMOJI
+    tier_rare_hollow: AnyEmoji = const.NULL_EMOJI
+    tier_epic_hollow: AnyEmoji = const.NULL_EMOJI
+    tier_legendary_hollow: AnyEmoji = const.NULL_EMOJI
+    tier_mythical_hollow: AnyEmoji = const.NULL_EMOJI
+    tier_divine_hollow: AnyEmoji = const.NULL_EMOJI
+    tier_perk_hollow: AnyEmoji = const.NULL_EMOJI
 
     def get_tier_circle(self, field: sm.Item.Rarity, /) -> AnyEmoji:
         return getattr(self, f"tier_{field.name}")
@@ -76,79 +72,79 @@ class Emojis:
     def get_tier_ring(self, field: sm.Item.Rarity, /) -> AnyEmoji:
         return getattr(self, f"tier_{field.name}_hollow")
 
-    card_common: AnyEmoji = NULL_EMOJI
-    card_rare: AnyEmoji = NULL_EMOJI
-    card_epic: AnyEmoji = NULL_EMOJI
-    card_legendary: AnyEmoji = NULL_EMOJI
-    card_mythical: AnyEmoji = NULL_EMOJI
+    card_common: AnyEmoji = const.NULL_EMOJI
+    card_rare: AnyEmoji = const.NULL_EMOJI
+    card_epic: AnyEmoji = const.NULL_EMOJI
+    card_legendary: AnyEmoji = const.NULL_EMOJI
+    card_mythical: AnyEmoji = const.NULL_EMOJI
 
     def get_card[T](self, field: sm.Item.Rarity, /, default: T = None) -> AnyEmoji | T:
         if field <= sm.Item.Rarity.mythical:
             return getattr(self, "card_" + field.name)
         return default
 
-    power_kit_common: AnyEmoji = NULL_EMOJI
-    power_kit_rare: AnyEmoji = NULL_EMOJI
-    stat_power: AnyEmoji = NULL_EMOJI
+    power_kit_common: AnyEmoji = const.NULL_EMOJI
+    power_kit_rare: AnyEmoji = const.NULL_EMOJI
+    stat_power: AnyEmoji = const.NULL_EMOJI
 
-    stat_weight: AnyEmoji = NULL_EMOJI
-    stat_hit_points: AnyEmoji = NULL_EMOJI
-    stat_energy_capacity: AnyEmoji = NULL_EMOJI
-    stat_energy_regeneration: AnyEmoji = NULL_EMOJI
-    stat_heat_capacity: AnyEmoji = NULL_EMOJI
-    stat_heat_cooling: AnyEmoji = NULL_EMOJI
-    stat_physical_resistance: AnyEmoji = NULL_EMOJI
-    stat_explosive_resistance: AnyEmoji = NULL_EMOJI
-    stat_electric_resistance: AnyEmoji = NULL_EMOJI
-    stat_bullets_capacity: AnyEmoji = NULL_EMOJI
-    stat_rockets_capacity: AnyEmoji = NULL_EMOJI
-    stat_walk: AnyEmoji = NULL_EMOJI
-    stat_jump: AnyEmoji = NULL_EMOJI
-    stat_physical_damage: AnyEmoji = NULL_EMOJI
-    stat_physical_resistance_damage: AnyEmoji = NULL_EMOJI
-    stat_electric_damage: AnyEmoji = NULL_EMOJI
-    stat_energy_damage: AnyEmoji = NULL_EMOJI
-    stat_energy_capacity_damage: AnyEmoji = NULL_EMOJI
-    stat_regeneration_damage: AnyEmoji = NULL_EMOJI
-    stat_electric_resistance_damage: AnyEmoji = NULL_EMOJI
-    stat_explosive_damage: AnyEmoji = NULL_EMOJI
-    stat_heat_damage: AnyEmoji = NULL_EMOJI
-    stat_heat_capacity_damage: AnyEmoji = NULL_EMOJI
-    stat_cooling_damage: AnyEmoji = NULL_EMOJI
-    stat_explosive_resistance_damage: AnyEmoji = NULL_EMOJI
-    stat_range: AnyEmoji = NULL_EMOJI
-    stat_push: AnyEmoji = NULL_EMOJI
-    stat_pull: AnyEmoji = NULL_EMOJI
-    stat_recoil: AnyEmoji = NULL_EMOJI
-    stat_advance: AnyEmoji = NULL_EMOJI
-    stat_retreat: AnyEmoji = NULL_EMOJI
-    stat_uses: AnyEmoji = NULL_EMOJI
-    stat_backfire: AnyEmoji = NULL_EMOJI
-    stat_repair: AnyEmoji = NULL_EMOJI
-    stat_heat_generation: AnyEmoji = NULL_EMOJI
-    stat_energy_cost: AnyEmoji = NULL_EMOJI
-    stat_bullets_cost: AnyEmoji = NULL_EMOJI
-    stat_rockets_cost: AnyEmoji = NULL_EMOJI
-    stat_block_percentage: AnyEmoji = NULL_EMOJI
+    stat_weight: AnyEmoji = const.NULL_EMOJI
+    stat_hit_points: AnyEmoji = const.NULL_EMOJI
+    stat_energy_capacity: AnyEmoji = const.NULL_EMOJI
+    stat_energy_regeneration: AnyEmoji = const.NULL_EMOJI
+    stat_heat_capacity: AnyEmoji = const.NULL_EMOJI
+    stat_heat_cooling: AnyEmoji = const.NULL_EMOJI
+    stat_physical_resistance: AnyEmoji = const.NULL_EMOJI
+    stat_explosive_resistance: AnyEmoji = const.NULL_EMOJI
+    stat_electric_resistance: AnyEmoji = const.NULL_EMOJI
+    stat_bullets_capacity: AnyEmoji = const.NULL_EMOJI
+    stat_rockets_capacity: AnyEmoji = const.NULL_EMOJI
+    stat_walk: AnyEmoji = const.NULL_EMOJI
+    stat_jump: AnyEmoji = const.NULL_EMOJI
+    stat_physical_damage: AnyEmoji = const.NULL_EMOJI
+    stat_physical_resistance_damage: AnyEmoji = const.NULL_EMOJI
+    stat_electric_damage: AnyEmoji = const.NULL_EMOJI
+    stat_energy_damage: AnyEmoji = const.NULL_EMOJI
+    stat_energy_capacity_damage: AnyEmoji = const.NULL_EMOJI
+    stat_regeneration_damage: AnyEmoji = const.NULL_EMOJI
+    stat_electric_resistance_damage: AnyEmoji = const.NULL_EMOJI
+    stat_explosive_damage: AnyEmoji = const.NULL_EMOJI
+    stat_heat_damage: AnyEmoji = const.NULL_EMOJI
+    stat_heat_capacity_damage: AnyEmoji = const.NULL_EMOJI
+    stat_cooling_damage: AnyEmoji = const.NULL_EMOJI
+    stat_explosive_resistance_damage: AnyEmoji = const.NULL_EMOJI
+    stat_range: AnyEmoji = const.NULL_EMOJI
+    stat_push: AnyEmoji = const.NULL_EMOJI
+    stat_pull: AnyEmoji = const.NULL_EMOJI
+    stat_recoil: AnyEmoji = const.NULL_EMOJI
+    stat_advance: AnyEmoji = const.NULL_EMOJI
+    stat_retreat: AnyEmoji = const.NULL_EMOJI
+    stat_uses: AnyEmoji = const.NULL_EMOJI
+    stat_backfire: AnyEmoji = const.NULL_EMOJI
+    stat_repair: AnyEmoji = const.NULL_EMOJI
+    stat_heat_generation: AnyEmoji = const.NULL_EMOJI
+    stat_energy_cost: AnyEmoji = const.NULL_EMOJI
+    stat_bullets_cost: AnyEmoji = const.NULL_EMOJI
+    stat_rockets_cost: AnyEmoji = const.NULL_EMOJI
+    stat_block_percentage: AnyEmoji = const.NULL_EMOJI
 
     def get_stat(self, field: sm.enums.ItemStat, /) -> AnyEmoji:
         return getattr(self, "stat_" + field.name)
 
-    buff_energy_capacity: AnyEmoji = NULL_EMOJI
-    buff_energy_regeneration: AnyEmoji = NULL_EMOJI
-    buff_energy_damage: AnyEmoji = NULL_EMOJI
-    buff_heat_capacity: AnyEmoji = NULL_EMOJI
-    buff_heat_cooling: AnyEmoji = NULL_EMOJI
-    buff_heat_damage: AnyEmoji = NULL_EMOJI
-    buff_physical_damage: AnyEmoji = NULL_EMOJI
-    buff_explosive_damage: AnyEmoji = NULL_EMOJI
-    buff_electric_damage: AnyEmoji = NULL_EMOJI
-    buff_physical_resistance: AnyEmoji = NULL_EMOJI
-    buff_explosive_resistance: AnyEmoji = NULL_EMOJI
-    buff_electric_resistance: AnyEmoji = NULL_EMOJI
-    buff_total_hp: AnyEmoji = NULL_EMOJI
-    buff_backfire_reduction: AnyEmoji = NULL_EMOJI
-    buff_damage_vs_titans: AnyEmoji = NULL_EMOJI
+    buff_energy_capacity: AnyEmoji = const.NULL_EMOJI
+    buff_energy_regeneration: AnyEmoji = const.NULL_EMOJI
+    buff_energy_damage: AnyEmoji = const.NULL_EMOJI
+    buff_heat_capacity: AnyEmoji = const.NULL_EMOJI
+    buff_heat_cooling: AnyEmoji = const.NULL_EMOJI
+    buff_heat_damage: AnyEmoji = const.NULL_EMOJI
+    buff_physical_damage: AnyEmoji = const.NULL_EMOJI
+    buff_explosive_damage: AnyEmoji = const.NULL_EMOJI
+    buff_electric_damage: AnyEmoji = const.NULL_EMOJI
+    buff_physical_resistance: AnyEmoji = const.NULL_EMOJI
+    buff_explosive_resistance: AnyEmoji = const.NULL_EMOJI
+    buff_electric_resistance: AnyEmoji = const.NULL_EMOJI
+    buff_total_hp: AnyEmoji = const.NULL_EMOJI
+    buff_backfire_reduction: AnyEmoji = const.NULL_EMOJI
+    buff_damage_vs_titans: AnyEmoji = const.NULL_EMOJI
 
     def get_buff(self, field: sm.enums.ArenaShopCategory, /) -> AnyEmoji:
         return getattr(self, "buff_" + field.name)
@@ -160,17 +156,15 @@ class Emojis:
             return self.ranks[rank]
         return default
 
-    currency_gold: AnyEmoji = NULL_EMOJI
-    currency_tokens: AnyEmoji = NULL_EMOJI
+    currency_gold: AnyEmoji = const.NULL_EMOJI
+    currency_tokens: AnyEmoji = const.NULL_EMOJI
 
-    arena_position_empty: AnyEmoji = NULL_EMOJI
-    arena_position_corner: AnyEmoji = NULL_EMOJI
+    arena_position_empty: AnyEmoji = const.NULL_EMOJI
+    arena_position_corner: AnyEmoji = const.NULL_EMOJI
 
 
 @attrs.frozen
 class Icons:
-    MISSING_IMAGE: ClassVar[Final] = FileResource(paths.MISSING_PNG)
-
     item_slot_torso: AnyResource | None = None
     item_slot_legs: AnyResource | None = None
     item_slot_drone: AnyResource | None = None
@@ -201,13 +195,11 @@ class Icons:
             return None
 
         return HttpResource.from_uri(
-            f"{CDN}/emojis/{emoji.id}.webp{'?animated=true' if emoji.animated else ''}"
+            f"{const.DISCORD_CDN}/emojis/{emoji.id}.webp{'?animated=true' if emoji.animated else ''}"
         )
 
 
 class Colors:
-    null: Final = Color.default()
-
     tier_common: Final = Color.from_hex("#B1B1B1")
     tier_rare: Final = Color.from_hex("#55ACEE")
     tier_epic: Final = Color.from_hex("#CC41CC")
