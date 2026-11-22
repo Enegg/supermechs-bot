@@ -13,7 +13,7 @@ import yarl
 from aiohttp import ClientSession as HTTPSession
 
 from app.typeshed import AsyncFunc, ResultTuple, StrPath
-from app.utils import as_binary_unit
+from app.utils import as_binary_unit, async_result
 from resources import AnyResource, FileResource, HttpResource
 
 _LOG = logging.getLogger("io")
@@ -123,11 +123,7 @@ async def read_http(url: yarl.URL, /, session: HTTPSession) -> ResultTuple[bytes
         if response.status != HTTPStatus.OK:
             return None, ResponseNotOk.from_response(response)
 
-        try:
-            return await response.content.read(), None
-
-        except aiohttp.ClientError as exc:
-            return None, exc
+        return await async_result(response.content.read(), aiohttp.ClientError)
 
 
 async def read_resource(
