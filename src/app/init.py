@@ -104,7 +104,7 @@ def setup_event_listeners(client: Client, /, state: State) -> None:
                 msg = None
 
         if msg is not None:
-            try:  # noqa: SIM105
+            try:
                 await inter.send(msg, ephemeral=True)
             except InteractionTimedOut:
                 pass
@@ -159,6 +159,22 @@ async def load_plugins(package: str, /, state: State) -> None:
             continue
 
         state.loaded_plugins.append(plugin_name)
+
+
+def cleanup(bot: Bot, /) -> None:
+    bot.extra_events.clear()
+    bot.all_slash_commands.clear()
+    bot.all_user_commands.clear()
+    bot.all_message_commands.clear()
+
+    for module_name in tuple(sys.modules):
+        if not module_name.startswith("app."):
+            continue
+
+        if module_name.startswith("app.core."):
+            continue
+
+        del sys.modules[module_name]
 
 
 def load_i18n(directory: StrPath, /, i18n: I18nStore) -> None:
