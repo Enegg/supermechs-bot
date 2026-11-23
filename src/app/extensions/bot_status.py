@@ -5,7 +5,7 @@ from disnake.utils import oauth_url
 
 from app import const, ui
 from app.assets import ASSETS, EMOJIS
-from app.commands.plugins_factory import create_plugin
+from app.commands.plugins_factory import create_plugin, create_plugin_handlers
 from app.core.config import CONFIG
 from app.core.state import State
 from app.devtools import debug_components
@@ -96,4 +96,4 @@ async def slash_info(inter: CommandInteraction) -> None:
     await inter.response.send_message(components=components, ephemeral=True)
 
 
-setup, teardown = plugin.create_extension_handlers()
+setup, teardown = create_plugin_handlers(plugin)

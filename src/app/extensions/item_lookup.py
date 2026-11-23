@@ -21,7 +21,7 @@ from disnake.ext import commands
 
 from app import const, i18n, structs, stuff, ui
 from app.assets import EMOJIS, ICONS, Colors
-from app.commands.plugins_factory import create_plugin
+from app.commands.plugins_factory import create_plugin, create_plugin_handlers
 from app.const import (
     ARENA_SIZE,
     LEGACY_PK_POWER,
@@ -1255,4 +1255,4 @@ async def _(inter: ui.MessageInteraction) -> None:
         await on_legacy_lookup_interaction(inter)
 
 
-setup, teardown = plugin.create_extension_handlers()
+setup, teardown = create_plugin_handlers(plugin)
