@@ -260,7 +260,7 @@ def read_and_parse_file[T](
 class JsonFormatter(logging.Formatter):
     # https://youtu.be/9L77QExPmI0
     # TODO (3.12): QueueHandler/QueueListener
-    LOG_RECORD_BUILTIN_KEYS = frozenset({
+    type LogRecordAttributes = Literal[
         "args",
         "asctime",
         "created",
@@ -284,13 +284,17 @@ class JsonFormatter(logging.Formatter):
         "thread",
         "threadName",
         "taskName",
-    })  # fmt: skip
+    ]
+    type FormatKeys = (
+        LogRecordAttributes
+        | Literal[
+            "message",
+            "timestamp",
+        ]
+    )
+    LOG_RECORD_BUILTIN_KEYS = frozenset[str](get_type_args(LogRecordAttributes.__value__))
 
-    def __init__(
-        self,
-        *,
-        fmt_keys: abc.Mapping[str, str] = {},
-    ) -> None:
+    def __init__(self, *, fmt_keys: abc.Mapping[str, FormatKeys] = {}) -> None:
         super().__init__()
         self.fmt_keys = fmt_keys
 
