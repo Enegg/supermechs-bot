@@ -52,15 +52,6 @@ def create_console(ctx: DevtoolsUIContext, state: State) -> ui.MessageComponents
 
     locale_options = [
         ui.SelectOption(
-            label="None",
-            value="$none",
-            description="Select to remove the override",
-            emoji="🏴‍☠️",
-            default=state.debug.locale_override is None,
-        )
-    ]
-    locale_options += [
-        ui.SelectOption(
             label=info.english_name
             if info.region is None
             else f"{info.english_name} - {info.region}",
@@ -71,6 +62,16 @@ def create_console(ctx: DevtoolsUIContext, state: State) -> ui.MessageComponents
         )
         for locale, info in state.i18n.locale_info.items()
     ]
+    locale_options.insert(
+        0,
+        ui.SelectOption(
+            label="None",
+            value="$none",
+            description="Select to remove the override",
+            emoji="🏴‍☠️",
+            default=state.debug.locale_override is None,
+        ),
+    )
     add_component(ui.Section(
         ui.TextDisplay("## Locale override"),
         accessory=ui.ActionButton(
