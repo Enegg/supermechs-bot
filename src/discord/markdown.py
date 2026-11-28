@@ -1,7 +1,7 @@
 """Collection of functions related to (discord specific) markdown formatting."""
 
 from enum import StrEnum
-from typing import Any, Protocol, override
+from typing import Protocol, override
 
 import disnake
 from disnake.utils import format_dt
@@ -41,10 +41,8 @@ class Commandish(Protocol):
     def name(self) -> str: ...
 
 
-def command_mention(command: Commandish | disnake.CommandInteraction[Any], /) -> str:
+def command_mention(command: Commandish | disnake.ApplicationCommandInteractionData, /) -> str:
     """Return a string mentioning a slash command."""
-    if isinstance(command, disnake.ApplicationCommandInteraction):
-        return f"</{command.application_command.qualified_name}:{command.data.id}>"
     return f"</{command.name}:{command.id}>"
 
 

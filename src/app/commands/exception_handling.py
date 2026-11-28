@@ -19,7 +19,7 @@ def exception_to_message(exc: BaseException, inter: CommandInteraction, /) -> Me
         "## ⚠️ Uncaught exception",
         f"Place: {md.channel_mention(inter.channel_id)}",
         f"User: {inter.author.mention} (`{inter.author.display_name}`)",
-        f"Command: {md.command_mention(inter)} {arguments}",
+        f"Command: {md.command_mention(inter.data)} {arguments}",
     ]
 
     traceback_text = format_exception(exc)

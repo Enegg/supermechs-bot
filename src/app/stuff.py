@@ -7,14 +7,8 @@ from resources import HttpResource
 import supermechs.all as sm
 
 
-def get_command_mention(name: str, /, state: State) -> str:
-    mention = state.command_mentions.get(name)
-
-    if mention is not None:
-        return mention
-
-    mention = state.command_mentions[name] = "/" + name
-    return mention
+def get_command_mention(name: structs.CommandName, /, state: State) -> str:
+    return state.command_mentions.setdefault(name, "/" + name)
 
 
 def get_image_url(key: structs.SpriteKey, /, sprite_pack: structs.SpritePack) -> str | None:
