@@ -4,7 +4,6 @@ import copy
 import importlib.util
 import logging
 import logging.handlers
-import os
 import pkgutil
 import sys
 from collections import abc
@@ -187,19 +186,20 @@ def load_i18n(directory: Pathish, /, i18n: I18nStore) -> None:
     i18n.message_l10ns.clear()
     i18n.command_l10ns.clear()
 
+    directory = Path(directory)
+
     try:
-        dir_entries = os.listdir(directory)  # noqa: PTH208
+        dir_entries = list(directory.iterdir())
     except OSError as exc:
         _LOG.error("Failed to scan directory %r:", directory, exc_info=exc)
         return
-    else:
-        dir_entries = map(Path, dir_entries)
 
     for path in dir_entries:
         if path.suffix != paths.LOCALE_FILE_EXT:
             continue
 
         if not path.is_file():
+            _LOG.debug("Found %r under %s but it is not a file", path.name, directory)
             continue
 
         _LOG.info("Loading locale from %s", path)
