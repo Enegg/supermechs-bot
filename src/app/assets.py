@@ -219,7 +219,7 @@ class Icons:
             return None
 
         return HttpResource.from_uri(
-            f"{CDN}/emojis/{emoji.id}.{'gif' if emoji.animated else 'webp'}"
+            f"{CDN}/emojis/{emoji.id}.webp{'?animated=true' if emoji.animated else ''}"
         )
 
 
