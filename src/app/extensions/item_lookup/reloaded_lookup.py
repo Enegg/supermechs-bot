@@ -26,7 +26,6 @@ from .helpers import (
     has_buff_affected_stats,
     has_damage,
     has_damage_spread,
-    item_transform_range,
     text_into_sections,
 )
 
@@ -297,13 +296,19 @@ def get_item_summary(gettext: i18n.GetText, item: sm.Item, ctx: UIContext) -> ui
     subtitle_parts.append(item.slot_id.name.replace("_", " "))
     subtitle_parts[0] = subtitle_parts[0].capitalize()
 
+    transform_range = "".join(
+        EMOJIS.get_tier_circle(stage.tier).mention
+        if i == ctx.stage_index
+        else (EMOJIS.get_tier_ring(stage.tier).mention)
+        for i, stage in enumerate(item.stages)
+    )
     is_max_level: Final = ctx.level_index == len(levels) - 1
     is_max_stage: Final = ctx.stage_index == len(item.stages) - 1
     power_level = "max" if is_max_stage and is_max_level else str(levels[ctx.level_index].level)
     title_lines = [
         f"## {item.name}",
         f"*{' '.join(subtitle_parts)}*",
-        f"-# {item_transform_range(item, ctx.stage_index)}",
+        f"-# {transform_range}",
         f"{gettext('item-lookup-power-level')}: **{power_level}** {level_to_rank_emoji(ctx.level_index, NULL_EMOJI)}",
     ]
 
