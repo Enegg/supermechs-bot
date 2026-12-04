@@ -12,7 +12,7 @@ from typing import override
 import orjson
 import rtoml
 
-from app.typeshed import StrPath
+from app.typeshed import LogFilterType, StrPath
 from app.utils import strip_cwd
 
 BUILTIN_KEYS = frozenset({
@@ -41,9 +41,6 @@ BUILTIN_KEYS = frozenset({
     "taskName",
 })  # fmt: skip
 
-type FilterType = logging.Filter | abc.Callable[[logging.LogRecord], logging.LogRecord | bool]
-"""Type of an object acceptable as a Filter."""
-
 
 def normalize_record_path(record: logging.LogRecord) -> logging.LogRecord:
     if record.pathname == "(unknown file)":
@@ -61,7 +58,7 @@ def normalize_record_path(record: logging.LogRecord) -> logging.LogRecord:
     return record
 
 
-def get_path_normalizer() -> FilterType:
+def get_path_normalizer() -> LogFilterType:
     return normalize_record_path
 
 

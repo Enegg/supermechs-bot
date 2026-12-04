@@ -1,3 +1,4 @@
+import logging
 from collections import abc
 from typing import TYPE_CHECKING, assert_type as assert_static_type
 
@@ -37,3 +38,6 @@ type SupportsLe[T] = _typeshed.SupportsDunderLE[T]
 """Type implementing `__le__`."""
 type SupportsGe[T] = _typeshed.SupportsDunderGE[T]
 """Type implementing `__ge__`."""
+
+type LogFilterType = logging.Filter | abc.Callable[[logging.LogRecord], logging.LogRecord | bool]
+"""Type of an object acceptable as a Filter."""
