@@ -6,7 +6,7 @@ from disnake import MessageFlags
 from disnake.ext import commands
 
 from app import i18n, ui
-from app.assets import EMOJIS, ICONS, NULL_EMOJI, Colors, NoneEmoji
+from app.assets import EMOJIS, ICONS, NULL_EMOJI, Colors
 from app.commands.autocompleters import item_name_autocomplete
 from app.commands.mentions import get_mention
 from app.commands.params import LEGACY_ELEMENT_CHOICES, LEGACY_TIER_CHOICES, SLOT_CHOICES
@@ -302,7 +302,7 @@ def get_item_summary(gettext: i18n.GetText, item: sm.Item, ctx: UIContext) -> ui
                 ui.SelectOption(
                     label=gettext("item-lookup-ui-level-select-label", level=level.level),
                     value=str(i),
-                    emoji=EMOJIS.get_rank(i, NoneEmoji).to_partial(),
+                    emoji=None if (emoji := EMOJIS.get_rank(i)) is None else emoji.to_partial(),
                     default=i == ctx.level_index,
                 )
                 for i, level in enumerate(levels)

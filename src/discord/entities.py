@@ -7,8 +7,6 @@ from disnake import PartialEmoji
 
 __all__ = ("AbstractUser", "AnyEmoji", "CustomEmoji", "NullUser", "UnicodeEmoji")
 
-CDN: Final = disnake.Asset.BASE
-
 
 class AbstractUser(Protocol):
     @property

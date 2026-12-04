@@ -2,13 +2,13 @@
 
 import logging
 from collections import abc
-from typing import Final, final
+from typing import Final
 
 import attrs
 import rtoml
 
+import disnake
 from discord import AnyEmoji, CustomEmoji, UnicodeEmoji
-from discord.entities import CDN
 from disnake import Color
 
 from app import paths
@@ -24,23 +24,7 @@ _LOG = logging.getLogger()
 NULL_EMOJI: Final = UnicodeEmoji("❔")
 NULL_COLOR: Final = Color.default()
 MISSING_IMAGE: Final = FileResource(paths.MISSING_PNG)
-
-
-@final
-class NoneEmoji:
-    """Emoji that converts to None."""
-
-    id: Final = None
-    mention: Final = "❔"
-    animated: Final = False
-
-    @staticmethod
-    def to_partial() -> None:
-        return None
-
-    @staticmethod
-    def to_asset() -> None:
-        return None
+CDN: Final = disnake.Asset.BASE
 
 
 @attrs.frozen
