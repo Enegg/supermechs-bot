@@ -100,12 +100,6 @@ def format_range_display(item: sm.Item, stats: sm.ItemStats, /) -> str:
     return "".join(range_display)
 
 
-def item_transform_range(item: sm.Item, /, stage_index: int = -1) -> str:
-    str_range: list[str] = [EMOJIS.get_tier_ring(stage.tier).mention for stage in item.stages]
-    str_range[stage_index] = EMOJIS.get_tier_circle(item.stages[stage_index].tier).mention
-    return "".join(str_range)
-
-
 def has_damage_spread(stats: sm.ItemStats, /) -> bool:
     return (
         stats.physical_damage_min != stats.physical_damage_max
@@ -303,3 +297,11 @@ def text_into_sections(
         sections.append(ui.Section(ui.TextDisplay("\u2800"), accessory=buttons.pop()))
 
     return sections
+
+
+def divmod_round(x: int, y: int, f: float, /) -> tuple[int, int]:
+    """Like divmod, but if `x%y >= y*f`, returns `(a//b+1, 0)`."""
+    a, b = divmod(x, y)
+    if b >= y * f:
+        return a + 1, 0
+    return a, b
