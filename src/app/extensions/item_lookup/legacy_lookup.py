@@ -18,6 +18,7 @@ from resources import HttpResource
 
 from .helpers import (
     METRIC_FORMAT_THRESHOLD,
+    divmod_round,
     embed_emoji_name,
     format_real_to_metric,
     format_stats,
@@ -174,15 +175,6 @@ def parse_component_id(id: str, /) -> tuple[ComponentIds.AnyId | str, UIContext]
     )
 
 
-def power_required_as_legacy_power_kits(power: int, /) -> int:
-    legacy_pks, power = divmod(power, LEGACY_PK_POWER)
-
-    if power >= LEGACY_PK_POWER * 0.9:
-        legacy_pks += 1
-
-    return legacy_pks
-
-
 def get_item_summary(gettext: i18n.GetText, item: sm.Item, ctx: UIContext) -> ui.Container:
     tier = item.stages[0].tier
     levels = item.stages[0].levels
@@ -210,6 +202,7 @@ def get_item_summary(gettext: i18n.GetText, item: sm.Item, ctx: UIContext) -> ui
         f"{gettext('item-lookup-power-level')}: **{power_level}** {rank_emoji}",
     ]
 
+    # - - - - - - - - - - - - - - - - - - - - power required - - - - - - - - - - - - - - - - - - - -
     if power_required := levels[ctx.level_index].power_required:
         # energizing
         power_line = [
@@ -217,9 +210,8 @@ def get_item_summary(gettext: i18n.GetText, item: sm.Item, ctx: UIContext) -> ui
             f"**{format_real_to_metric(power_required)}**"
             f"{embed_emoji_name(EMOJIS.stat_power, power_required)}"
         ]
-        legacy_pks = power_required_as_legacy_power_kits(power_required)
 
-        if legacy_pks:
+        if legacy_pks := divmod_round(power_required, LEGACY_PK_POWER, 0.9)[0]:
             power_line.append(f"(**{legacy_pks}**×{EMOJIS.power_kit_common})")  # noqa: RUF001
 
         title_lines.append("".join(power_line))

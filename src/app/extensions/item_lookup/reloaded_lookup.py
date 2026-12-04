@@ -20,6 +20,7 @@ from resources import HttpResource
 
 from .helpers import (
     METRIC_FORMAT_THRESHOLD,
+    divmod_round,
     embed_emoji_name,
     format_real_to_metric,
     format_stats,
@@ -74,14 +75,6 @@ def level_to_rank_emoji[T](level_index: int, default: T = None) -> AnyEmoji | T:
     factor = MAX_RANK / MAX_LEVEL
     new_index = math.floor(level_index * factor)
     return EMOJIS.get_rank(new_index, default)
-
-
-def divmod_round(x: int, y: int, f: float, /) -> tuple[int, int]:
-    """Like divmod, but if `x%y >= y*f`, returns `(a//b+1, 0)`."""
-    a, b = divmod(x, y)
-    if b >= y * f:
-        return a + 1, 0
-    return a, b
 
 
 async def slash_item(
@@ -255,32 +248,6 @@ def parse_component_id(id: str, /) -> tuple[ComponentIds.AnyId | str, UIContext]
     )
 
 
-class FoodItems(NamedTuple):
-    common_pks: int = 0
-    rare_pks: int = 0
-    common_items: int = 0
-    rare_items: int = 0
-    leftover: int = 0
-
-
-def food_items_required_for_power(power: int, /, target_is_pk: bool = False) -> FoodItems:
-    rare_pks, power = divmod_round(
-        power, FoodPower.rare_pk_to_pk if target_is_pk else FoodPower.rare_pk, 0.95
-    )
-    common_pks, power = divmod_round(
-        power, FoodPower.common_pk_to_pk if target_is_pk else FoodPower.common_pk, 0.95
-    )
-    rare_items, power = divmod_round(power, FoodPower.rare_item, 0.8)
-    common_items, power = divmod_round(power, FoodPower.common_item, 0.75)
-    return FoodItems(
-        common_pks=common_pks,
-        rare_pks=rare_pks,
-        common_items=common_items,
-        rare_items=rare_items,
-        leftover=power,
-    )
-
-
 def get_item_summary(gettext: i18n.GetText, item: sm.Item, ctx: UIContext) -> ui.Container:
     stage = item.stages[ctx.stage_index]
     levels = stage.levels
@@ -320,21 +287,28 @@ def get_item_summary(gettext: i18n.GetText, item: sm.Item, ctx: UIContext) -> ui
             f"**{format_real_to_metric(power_required)}**"
             f"{embed_emoji_name(EMOJIS.stat_power, power_required)}"
         )
-        food_items = food_items_required_for_power(
-            power_required, item.subtype is sm.Item.Subtype.power_kit
-        )
+
+        target_is_pk = item.subtype is sm.Item.Subtype.power_kit
+        rare_pk_power = FoodPower.rare_pk_to_pk if target_is_pk else FoodPower.rare_pk
+        common_pk_power = FoodPower.common_pk_to_pk if target_is_pk else FoodPower.common_pk
+
+        rare_pks, power = divmod_round(power_required, rare_pk_power, 0.95)
+        common_pks, power = divmod_round(power, common_pk_power, 0.95)
+        rare_items, power = divmod_round(power, FoodPower.rare_item, 0.8)
+        common_items, leftover = divmod_round(power, FoodPower.common_item, 0.75)
+
         power_kits: list[str] = []
 
-        if food_items.rare_pks:
-            power_kits.append(f"**{food_items.rare_pks}**×{EMOJIS.power_kit_rare}")  # noqa: RUF001
-        if food_items.common_pks:
-            power_kits.append(f"**{food_items.common_pks}**×{EMOJIS.power_kit_common}")  # noqa: RUF001
-        if food_items.rare_items:
-            power_kits.append(f"**{food_items.rare_items}**×{EMOJIS.card_rare}")  # noqa: RUF001
-        if food_items.common_items:
-            power_kits.append(f"**{food_items.common_items}**×{EMOJIS.card_common}")  # noqa: RUF001
-        if food_items.leftover and power_kits:
-            power_kits.append(f"+**{food_items.leftover}**")
+        if rare_pks:
+            power_kits.append(f"**{rare_pks}**×{EMOJIS.power_kit_rare}")  # noqa: RUF001
+        if common_pks:
+            power_kits.append(f"**{common_pks}**×{EMOJIS.power_kit_common}")  # noqa: RUF001
+        if rare_items:
+            power_kits.append(f"**{rare_items}**×{EMOJIS.card_rare}")  # noqa: RUF001
+        if common_items:
+            power_kits.append(f"**{common_items}**×{EMOJIS.card_common}")  # noqa: RUF001
+        if leftover and power_kits:
+            power_kits.append(f"+**{leftover}**")
 
         if power_kits:
             power_line += f"({' '.join(power_kits)})"

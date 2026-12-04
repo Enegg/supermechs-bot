@@ -297,3 +297,11 @@ def text_into_sections(
         sections.append(ui.Section(ui.TextDisplay("\u2800"), accessory=buttons.pop()))
 
     return sections
+
+
+def divmod_round(x: int, y: int, f: float, /) -> tuple[int, int]:
+    """Like divmod, but if `x%y >= y*f`, returns `(a//b+1, 0)`."""
+    a, b = divmod(x, y)
+    if b >= y * f:
+        return a + 1, 0
+    return a, b
