@@ -14,7 +14,7 @@ from app.core import CONFIG
 from app.devtools import debug_components
 from app.managers import packs
 from app.plugins_factory import create_plugin
-from app.system import BOT_PROCESS, get_ram_usage, get_sloc
+from app.system import BOT_PROCESS, get_sloc
 from app.typeshed import CommandInteraction
 from app.utils import as_binary_unit
 from resources import HttpResource
@@ -107,7 +107,7 @@ async def slash_info(inter: CommandInteraction) -> None:
         f"Discord library: {md.hyperlink('disnake', disnake_url)} {disnake_version}\n"
         f"Lines of code: {_bot_info.app_sloc}"
     ))  # fmt: skip
-    bytes_, prefix = as_binary_unit(get_ram_usage())
+    bytes_, prefix = as_binary_unit(BOT_PROCESS.memory_info().rss)
     add_component(ui.TextDisplay(
         "**Performance**\n"
         f"Started: {md.format_dt(BOT_PROCESS.create_time(), 'R')}\n"
