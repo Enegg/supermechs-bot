@@ -43,7 +43,7 @@ from supermechs.enums import ItemElement, ItemRarity, ItemSlot, ItemStat
 
 MAX_EMOJIS = 4
 """Threshold for multiple emojis shown inline in the stats field."""
-LINES_PER_BUTTON = 2
+LINES_PER_ACCESSORY = 2
 # if we have space for it, add some padding for clarity
 RANGE_DISPLAY_PADDING = 2
 
@@ -354,24 +354,26 @@ def embed_emoji_name(emoji: AnyEmoji, value: int) -> AnyEmoji:
 
 
 def text_into_sections(
-    lines: abc.Sequence[str], buttons: abc.Sequence[ui.ActionButton], lines_per_button: int = 2
+    lines: abc.Sequence[str],
+    accessories: abc.Sequence[ui.SectionAccessory],
+    lines_per_accessory: int = 2,
 ) -> list[ui.Section]:
-    buttons = list(reversed(buttons))
+    accessories = list(reversed(accessories))
     sections: list[ui.Section] = []
 
     i = 0
-    while buttons and (start := lines_per_button * i) < len(lines):
-        button = buttons.pop()
+    while accessories and (start := lines_per_accessory * i) < len(lines):
+        button = accessories.pop()
         sections.append(ui.Section(
             ui.TextDisplay(
-                "\n".join(lines[start : lines_per_button * (i + 1) if buttons else len(lines)])
+                "\n".join(lines[start : lines_per_accessory * (i + 1) if accessories else len(lines)])
             ),
             accessory=button,
         ))  # fmt: skip
         i += 1
 
-    while buttons:
-        sections.append(ui.Section(ui.TextDisplay("\u2800"), accessory=buttons.pop()))
+    while accessories:
+        sections.append(ui.Section(ui.TextDisplay("\u2800"), accessory=accessories.pop()))
 
     return sections
 
@@ -832,26 +834,27 @@ def get_reloaded_item_summary(
             add_component(ui.TextDisplay(f"-# {gettext('item-lookup-no-stats')}"))
 
         else:
-            buttons: list[ui.ActionButton] = []
+            accessories: list[ui.SectionAccessory] = []
+            hidden_buttons = ui.OverflowMenuGroup()
 
             if has_buff_affected_stats(item_stats):
-                buttons.append(ui.ActionButton(
+                accessories.append(ui.ActionButton(
                     label=gettext("item-lookup-ui-buffs"),
                     style=ui.ButtonStyle.green if ctx.buffs_enabled else ui.ButtonStyle.gray,
                     emoji="⚔️",
                     custom_id=make_reloaded_component_id(ReloadedComponentIds.buffs_button, ctx),
                 ))  # fmt: skip
             if has_damage_spread(item_stats):
-                buttons.append(ui.ActionButton(
+                hidden_buttons.components.append(ui.OverflowMenuItem(
                     label=gettext("item-lookup-ui-damage-avg"),
-                    style=ui.ButtonStyle.green if ctx.damage_average else ui.ButtonStyle.gray,
+                    description="Display damage as average ±deviation",
                     emoji=EMOJIS.get_element(item.element).to_partial(),
                     custom_id=make_reloaded_component_id(ReloadedComponentIds.avg_button, ctx),
                 ))  # fmt: skip
             if has_damage(item_stats):
-                buttons.append(ui.ActionButton(
+                hidden_buttons.components.append(ui.OverflowMenuItem(
                     label=gettext("item-lookup-ui-damage-vs-titans"),
-                    style=ui.ButtonStyle.green if ctx.buffs_enabled and ctx.damage_vs_titan else ui.ButtonStyle.gray,
+                    description="Include bonuses against titans",
                     disabled=not ctx.buffs_enabled,
                     emoji=EMOJIS.get_element(item.element).to_partial(),
                     custom_id=make_reloaded_component_id(ReloadedComponentIds.titan_button, ctx),
@@ -860,16 +863,21 @@ def get_reloaded_item_summary(
             main_stats = stats_lines or costs_lines
             main_stats.insert(0, f"**{gettext('item-lookup-stats-header')}:**")
 
-            if not buttons:
+            if hidden_buttons.components:
+                accessories.append(ui.OverflowMenu(hidden_buttons))
+
+            if not accessories:
                 add_component(ui.TextDisplay("\n".join(main_stats)))
             else:
-                deficit = len(buttons) * LINES_PER_BUTTON - len(main_stats)
+                deficit = len(accessories) * LINES_PER_ACCESSORY - len(main_stats)
 
                 if deficit > 0 and main_stats is stats_lines and costs_lines:
                     main_stats.extend(costs_lines[:deficit])
                     del costs_lines[:deficit]
 
-                container.children.extend(text_into_sections(main_stats, buttons, LINES_PER_BUTTON))
+                container.children.extend(
+                    text_into_sections(main_stats, accessories, LINES_PER_ACCESSORY)
+                )
 
             if stats_lines and costs_lines:
                 add_component(ui.Separator(divider=False))
@@ -1190,13 +1198,15 @@ def get_legacy_item_summary(
             if not buttons:
                 add_component(ui.TextDisplay("\n".join(main_stats)))
             else:
-                deficit = len(buttons) * LINES_PER_BUTTON - len(main_stats)
+                deficit = len(buttons) * LINES_PER_ACCESSORY - len(main_stats)
 
                 if deficit > 0 and main_stats is stats_lines and costs_lines:
                     main_stats.extend(costs_lines[:deficit])
                     del costs_lines[:deficit]
 
-                container.children.extend(text_into_sections(main_stats, buttons, LINES_PER_BUTTON))
+                container.children.extend(
+                    text_into_sections(main_stats, buttons, LINES_PER_ACCESSORY)
+                )
 
             if stats_lines and costs_lines:
                 add_component(ui.Separator(divider=False))
