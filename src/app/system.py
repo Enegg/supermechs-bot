@@ -7,7 +7,7 @@ import psutil
 
 from app.typeshed import StrPath
 
-__all__ = ("get_ram_usage", "get_sloc")
+__all__ = ("get_sloc",)
 
 BOT_PROCESS: Final = psutil.Process()
 
@@ -41,8 +41,3 @@ async def get_sloc(directory: StrPath = ".", /) -> int:
             tg.start_soon(anyio.to_thread.run_sync, runner, path)
 
     return total
-
-
-def get_ram_usage() -> int:
-    """Return the process RAM utilization, in bytes."""
-    return BOT_PROCESS.memory_info().rss
