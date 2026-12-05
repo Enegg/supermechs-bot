@@ -10,10 +10,10 @@ from disnake.utils import oauth_url
 
 from app import aio, ui
 from app.assets import ASSETS, EMOJIS
+from app.commands.plugins_factory import create_plugin
 from app.core import CONFIG
 from app.devtools import debug_components
 from app.managers import packs
-from app.plugins_factory import create_plugin
 from app.system import BOT_PROCESS, get_sloc
 from app.typeshed import CommandInteraction
 from app.utils import as_binary_unit

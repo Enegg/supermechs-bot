@@ -1,7 +1,7 @@
 from disnake import Event
 
 from app import ui
-from app.plugins_factory import create_plugin
+from app.commands.plugins_factory import create_plugin
 
 from . import legacy_lookup, reloaded_lookup
 
