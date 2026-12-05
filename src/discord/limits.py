@@ -78,6 +78,8 @@ class ComponentLimits:
     """Maximum length of a :class:`~disnake.GroupOption`'s label."""
     group_option_description: Final = 100
     """Maximum length of a :class:`~disnake.GroupOption`'s description."""
+    overflow_menu_items: Final = 8
+    """Maximum number of items an :class:`~disnake.ui.OverflowMenu` can have, across all groups."""
 
 
 class InteractionLimits:

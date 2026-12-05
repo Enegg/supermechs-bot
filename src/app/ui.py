@@ -12,6 +12,7 @@ from disnake import (
     File as _FileObject,
     GroupOption,
     MediaGalleryItem,
+    OverflowMenuItemStyle,
     SelectOption,
     SeparatorSpacing,
     TextInputStyle,
@@ -29,6 +30,9 @@ from disnake.ui import (
     Label,
     MediaGallery,
     Modal,
+    OverflowMenu,
+    OverflowMenuGroup,
+    OverflowMenuItem,
     Section,
     Separator,
     StringSelect,
@@ -43,6 +47,7 @@ if TYPE_CHECKING:
     from disnake.components import MediaItemInput
     from disnake.ui._types import MessageComponents as _MessageComponents
     from disnake.ui.container import ContainerChildUIComponent as _ContainerChildUIComponent
+    from disnake.ui.section import SectionAccessoryUIComponent as _SectionAccessoryUIComponent
 
 __all__ = (
     "ActionButton",
@@ -61,6 +66,10 @@ __all__ = (
     "MessageInteraction",
     "Modal",
     "ModalInteraction",
+    "OverflowMenu",
+    "OverflowMenuGroup",
+    "OverflowMenuItem",
+    "OverflowMenuItemStyle",
     "Section",
     "SelectOption",
     "Separator",
@@ -89,6 +98,7 @@ type ActionButtonStyle = Literal[
     ButtonStyle.danger,
 ]
 type ContainerChild = _ContainerChildUIComponent
+type SectionAccessory = _SectionAccessoryUIComponent
 
 
 def container(
