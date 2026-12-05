@@ -3,6 +3,23 @@ from typing import Annotated, Literal
 
 import msgspec
 
+
+# ---------------------------------------------- i18n ----------------------------------------------
+class LocaleInfoDto(msgspec.Struct):
+    english_name: str
+    local_name: str
+    flag_emoji: str | msgspec.UnsetType = msgspec.UNSET
+    region: str | msgspec.UnsetType = msgspec.UNSET
+
+
+class LocaleFileStruct(msgspec.Struct):
+    metadata: LocaleInfoDto
+    stats: abc.Mapping[str, str]
+    messages: abc.Mapping[str, str] | msgspec.UnsetType = msgspec.UNSET
+    commands: abc.Mapping[str, str] | msgspec.UnsetType = msgspec.UNSET
+
+
+# ------------------------------------------- item packs -------------------------------------------
 type LiteralSlot = Literal[
     "TORSO",
     "LEGS",

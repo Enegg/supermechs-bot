@@ -9,6 +9,7 @@ import msgspec
 
 from disnake import Locale, LocalizationProtocol
 
+from app import dto
 from app.class_utils import unset_to_default
 from app.typeshed import StrPath
 
@@ -17,7 +18,7 @@ from supermechs.enums import ItemRarity, ItemStat
 __all__ = ("GetText", "Locale", "get_gettext", "get_message", "load")
 
 type LocalePair[KT] = tuple[KT, Locale]
-type LiteralKey = Literal[
+type I18nKey = Literal[
     "command-dev",
     "command-running",
     "command-timeout",
@@ -70,9 +71,10 @@ type LiteralKey = Literal[
 _LOG = logging.getLogger(__name__)
 FALLBACK_LOCALE = Locale.en_US
 FILE_EXT = ".toml"
+VALID_I18N_KEYS: abc.Set[I18nKey] = frozenset(typing.get_args(I18nKey.__value__))
 
 stats: Final[abc.Mapping[LocalePair[str], str]] = {}
-messages: Final[abc.Mapping[LocalePair[LiteralKey], str]] = {}
+messages: Final[abc.Mapping[LocalePair[str], str]] = {}
 locale_info: Final[abc.Mapping[Locale, "LocaleInfo"]] = {}
 _command_locale: Final[abc.Mapping[str, dict[str, str]]] = {}
 # provider only needs .get(_: str, /) -> Mapping[str, str] | None, which the above has
@@ -100,7 +102,7 @@ class HasLocale(Protocol):
 class GetText:
     locale: Locale
 
-    def __call__(self, key: LiteralKey, /, **format_kwargs: object) -> str:
+    def __call__(self, key: I18nKey, /, **format_kwargs: object) -> str:
         return get_message(self.locale, key, **format_kwargs)
 
     def get_stat_name(self, stat: ItemStat, /) -> str:
@@ -129,7 +131,7 @@ def _get[KT](store: abc.MutableMapping[LocalePair[KT], str], key: KT, locale: Lo
         return value
 
 
-def get_message(locale: Locale, key: LiteralKey, /, **format_kwargs: object) -> str:
+def get_message(locale: Locale, key: I18nKey, /, **format_kwargs: object) -> str:
     msg = _get(messages, key, locale)
 
     if format_kwargs:
@@ -140,20 +142,6 @@ def get_message(locale: Locale, key: LiteralKey, /, **format_kwargs: object) -> 
 
 def get_gettext(inter: HasLocale, /) -> GetText:
     return GetText(inter.locale if locale_override is None else locale_override)
-
-
-class _LocaleMetadata(msgspec.Struct):
-    english_name: str
-    local_name: str
-    flag_emoji: str | msgspec.UnsetType = msgspec.UNSET
-    region: str | msgspec.UnsetType = msgspec.UNSET
-
-
-class _LocaleFileStruct(msgspec.Struct):
-    metadata: _LocaleMetadata
-    stats: abc.Mapping[str, str]
-    messages: abc.Mapping[LiteralKey, str] | msgspec.UnsetType = msgspec.UNSET
-    commands: dict[str, str] | msgspec.UnsetType = msgspec.UNSET
 
 
 class LocaleInfo(msgspec.Struct):
@@ -168,7 +156,7 @@ def _load_locale_file(path: Path, /) -> None:
 
     locale = Locale[path.stem]
     _LOG.info("Loading locale for %s", locale)
-    data = msgspec.toml.decode(path.read_bytes(), type=_LocaleFileStruct)
+    data = msgspec.toml.decode(path.read_bytes(), type=dto.LocaleFileStruct)
 
     for key, entry in data.stats.items():
         try:
@@ -182,10 +170,14 @@ def _load_locale_file(path: Path, /) -> None:
 
     if data.messages is not msgspec.UNSET:
         for key, message in data.messages.items():
+            if key not in VALID_I18N_KEYS:
+                _LOG.error("Invalid i18n key: %s", key)
+                continue
+
             messages[key, locale] = message
 
     if data.commands is not msgspec.UNSET:
-        _command_locale[locale.value] = data.commands
+        _command_locale[locale.value] = dict(data.commands)
 
     locale_info[locale] = LocaleInfo(
         english_name=data.metadata.english_name,
@@ -222,7 +214,7 @@ if __name__ == "__main__":
                 except KeyError:
                     missing.append(stat.name)
 
-            for key in typing.get_args(LiteralKey.__value__):
+            for key in typing.get_args(I18nKey.__value__):
                 try:
                     messages[key, locale]
 
