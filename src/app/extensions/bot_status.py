@@ -8,9 +8,8 @@ from discord import AbstractUser, NullUser, markdown as md
 from disnake import __version__ as disnake_version
 from disnake.utils import oauth_url
 
-from app import ui
+from app import aio, ui
 from app.assets import ASSETS, EMOJIS
-from app.async_utils import gather
 from app.core import CONFIG
 from app.devtools import debug_components
 from app.managers import packs
@@ -39,7 +38,7 @@ _bot_info: _BotInfo = _BotInfo()
 @plugin.load_hook(post=True)
 async def _() -> None:
     global _bot_info
-    app_info, app_sloc = await gather(
+    app_info, app_sloc = await aio.gather(
         plugin.bot.application_info,
         partial(get_sloc, "src"),
     )
