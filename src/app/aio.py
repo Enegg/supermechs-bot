@@ -1,7 +1,7 @@
 import logging
 import pathlib
 from http import HTTPMethod as HTTPMethod, HTTPStatus as HTTPStatus
-from typing import Any, Final, Self
+from typing import Any, Final, Self, cast as type_cast, overload
 
 import aiohttp
 import anyio
@@ -13,7 +13,7 @@ from monads.result import Err, Ok, Result
 
 import disnake.http
 
-from app.typeshed import StrPath
+from app.typeshed import AsyncFunc, StrPath
 from app.utils import as_binary_unit
 from resources import AnyResource, FileResource, HttpResource
 
@@ -23,6 +23,43 @@ session: Final[aiohttp.ClientSession]
 """Global HTTP session. Access via `from app import aio; aio.session`"""
 
 type HttpReadError = aiohttp.ClientError | ResponseNotOk
+
+
+async def amap[T, RetT](coro: AsyncFunc[[T], RetT], /, *args: T) -> list[RetT]:
+    """Asynchronously map coroutine function over arguments."""
+    out: list[RetT] = [type_cast("RetT", None)] * len(args)
+
+    async def worker(index: int, arg: T) -> None:
+        out[index] = await coro(arg)
+
+    async with anyio.create_task_group() as tg:
+        for i, arg in enumerate(args):
+            tg.start_soon(worker, i, arg)
+
+    return out
+
+
+# fmt: off
+@overload
+async def gather[T1, T2](c1: AsyncFunc[[], T1], c2: AsyncFunc[[], T2], /) -> tuple[T1, T2]: ...
+@overload
+async def gather[T1, T2, T3](c1: AsyncFunc[[], T1], c2: AsyncFunc[[], T2], c3: AsyncFunc[[], T3], /) -> tuple[T1, T2, T3]: ...
+@overload
+async def gather[T1, T2, T3, T4](c1: AsyncFunc[[], T1], c2: AsyncFunc[[], T2], c3: AsyncFunc[[], T3], c4: AsyncFunc[[], T4], /) -> tuple[T1, T2, T3, T4]: ...
+@overload
+async def gather[T1, T2, T3, T4, Tn](c1: AsyncFunc[[], T1], c2: AsyncFunc[[], T2], c3: AsyncFunc[[], T3], c4: AsyncFunc[[], T4], /, *cs: AsyncFunc[[], Tn]) -> tuple[T1, T2, T3, T4, *tuple[Tn, ...]]: ...
+# fmt: on
+async def gather[T](*coros: AsyncFunc[[], T]) -> tuple[T, ...]:  # pyright: ignore[reportInconsistentOverload]
+    out: list[T] = [type_cast("T", None)] * len(coros)
+
+    async def worker(index: int, coro: AsyncFunc[[], T]) -> None:
+        out[index] = await coro()
+
+    async with anyio.create_task_group() as tg:
+        for i, coro in enumerate(coros):
+            tg.start_soon(worker, i, coro)
+
+    return tuple(out)
 
 
 def client_session(client: disnake.http.HTTPClient, /) -> aiohttp.ClientSession:
