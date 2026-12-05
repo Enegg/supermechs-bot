@@ -72,6 +72,7 @@ async def main() -> None:
     config_logging(paths.CONFIG_TOML)
     disnake.VoiceClient.warn_nacl = False
 
+    loop = asyncio.get_running_loop()
     bot = commands.InteractionBot(
         # NOTE: guilds provides things like Interaction.me,
         # which is typed as -> Member | ClientUser, but can actually be None
@@ -85,7 +86,7 @@ async def main() -> None:
             sync_on_cog_actions=False,
         ),
         # NOTE: Client/Bot instance needs async context. Lets make that clear.
-        loop=asyncio.get_running_loop(),
+        loop=loop,
     )
     if CONFIG.indev:
         bot.get_global_command_named = partial(bot.get_guild_command_named, CONFIG.dev_guild_id)
@@ -110,7 +111,7 @@ async def main() -> None:
     else:
         _LOG.info(f"{CONFIG.logs_channel_id=}, channel logging disabled")
 
-    async with aio.client_session(bot.http), anyio.create_task_group() as tg:
+    async with aio.client_session(bot.http.connector, loop), anyio.create_task_group() as tg:
         setup_signal_handler(bot, tg)
 
         if CONFIG.item_pack_uri is None:
