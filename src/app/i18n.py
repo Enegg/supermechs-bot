@@ -10,8 +10,8 @@ import msgspec
 from disnake import Locale, LocalizationProtocol
 
 from app import dto
-from app.class_utils import unset_to_default
 from app.typeshed import StrPath
+from app.utils import unset_to_default
 
 from supermechs.enums import ItemRarity, ItemStat
 

@@ -10,7 +10,7 @@ import dotenv
 
 from app import paths
 from app.cattrs_utils import CONVERTER
-from app.class_utils import chain_maps
+from app.utils import chain_maps
 from resources import AnyResource, from_uri
 
 __all__ = ("CONFIG",)

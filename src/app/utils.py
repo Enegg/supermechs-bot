@@ -1,22 +1,37 @@
 import importlib.util
 import os
 import pkgutil
+import reprlib
 import traceback
-from collections import abc
+from collections import ChainMap, abc
 from typing import Literal, get_args as get_type_args
+
+import msgspec
 
 from disnake.utils import utcnow as utcnow
 
 from app import paths
 from app.typeshed import StrPath
 
-__all__ = ("as_binary_unit", "atoi_bin", "format_exception", "utcnow")
-
+__all__ = (
+    "as_binary_unit",
+    "atoi_bin",
+    "chain_maps",
+    "format_exception",
+    "limited_repr",
+    "unset_to_default",
+    "utcnow",
+)
 
 # https://en.wikipedia.org/wiki/Binary_prefix
 type BinaryPrefix = Literal["", "Ki", "Mi", "Gi", "Ti", "Pi", "Ei", "Zi", "Yi"]
 BINARY_PREFIXES: abc.Sequence[BinaryPrefix] = get_type_args(BinaryPrefix.__value__)
 assert BINARY_PREFIXES
+
+_repr_obj = reprlib.Repr()
+_repr_obj.maxdict = 20
+limited_repr = _repr_obj.repr
+del _repr_obj
 
 
 def as_binary_unit(b: int, /, prefix: BinaryPrefix = "") -> tuple[int, BinaryPrefix]:
@@ -132,3 +147,18 @@ def walk_extensions(root_module: str, *, package: str | None = None) -> abc.Iter
 
     for _, sub_name, _ in pkgutil.iter_modules(paths, f"{spec.name}."):
         yield sub_name
+
+
+def chain_maps[KT, VT](maps: abc.Sequence[abc.Mapping[KT, VT]], /) -> abc.Mapping[KT, VT]:
+    """Chain multiple mappings, akin to :class:`collections.ChainMap`."""
+    if len(maps) == 0:
+        return {}
+    if len(maps) == 1:
+        return maps[0]
+    # ChainMap expects MutableMappings, but we only care about its immutable API
+    return ChainMap(*maps)  # pyright: ignore[reportArgumentType]
+
+
+def unset_to_default[T](v: T | msgspec.UnsetType, /, default: T = None) -> T:
+    """Return `default` when `v` is :data:`msgspec.UNSET`, `v` otherwise."""
+    return default if v is msgspec.UNSET else v
