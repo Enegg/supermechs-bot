@@ -6,16 +6,7 @@ from typing import NamedTuple
 import msgspec
 from monads.result import Err, Ok
 
-from app import aio
-from app.dto.gfx_v3 import GfxPackDto
-from app.dto.pack_v3 import (
-    ItemDto,
-    ItemPackDto,
-    LiteralElement,
-    LiteralSlot,
-    LiteralSubtype,
-    LiteralTier,
-)
+from app import aio, dto
 from app.models.item_pack import ItemPack
 from app.models.sprite_pack import SpritePack
 from resources import AnyResource, HttpResource
@@ -47,7 +38,7 @@ class SpriteData(NamedTuple):
     reloaded: bool
 
 
-LITERAL_SLOT_TO_ENUM: abc.Mapping[LiteralSlot, sm.Item.Slot] = {
+LITERAL_SLOT_TO_ENUM: abc.Mapping[dto.LiteralSlot, sm.Item.Slot] = {
     "TORSO": sm.Item.Slot.torso,
     "LEGS": sm.Item.Slot.legs,
     "DRONE": sm.Item.Slot.drone,
@@ -63,14 +54,14 @@ LITERAL_SLOT_TO_ENUM: abc.Mapping[LiteralSlot, sm.Item.Slot] = {
     "PERK": sm.Item.Slot.perk,
     "KIT": sm.Item.Slot.kit,
 }
-LITERAL_ELEMENT_TO_ENUM: abc.Mapping[LiteralElement, sm.Item.Element] = {
+LITERAL_ELEMENT_TO_ENUM: abc.Mapping[dto.LiteralElement, sm.Item.Element] = {
     "OTHER": sm.Item.Element.other,
     "PHYSICAL": sm.Item.Element.physical,
     "EXPLOSIVE": sm.Item.Element.explosive,
     "ELECTRIC": sm.Item.Element.electric,
     "COMBINED": sm.Item.Element.combined,
 }
-LITERAL_SUBTYPE_TO_ENUM: abc.Mapping[LiteralSubtype | msgspec.UnsetType, sm.Item.Subtype] = {
+LITERAL_SUBTYPE_TO_ENUM: abc.Mapping[dto.LiteralSubtype | msgspec.UnsetType, sm.Item.Subtype] = {
     "POWER_KIT": sm.Item.Subtype.power_kit,
     "COLOR_KIT": sm.Item.Subtype.color_kit,
     "TRANSFORM_RELIC": sm.Item.Subtype.transform_relic,
@@ -83,7 +74,7 @@ LITERAL_SUBTYPE_TO_ENUM: abc.Mapping[LiteralSubtype | msgspec.UnsetType, sm.Item
     "MELEE_WEAPON": sm.Item.Subtype.none,
     msgspec.UNSET: sm.Item.Subtype.none,
 }
-LITERAL_TIER_TO_ENUM: abc.Mapping[LiteralTier, sm.Item.Rarity] = {
+LITERAL_TIER_TO_ENUM: abc.Mapping[dto.LiteralTier, sm.Item.Rarity] = {
     "COMMON": sm.Item.Rarity.common,
     "RARE": sm.Item.Rarity.rare,
     "EPIC": sm.Item.Rarity.epic,
@@ -101,7 +92,7 @@ class ItemGroups(NamedTuple):
     images: SpriteCollection
 
 
-def collect_items(item_dtos: abc.Sequence[ItemDto], /) -> ItemGroups:
+def collect_items(item_dtos: abc.Sequence[dto.ItemDto], /) -> ItemGroups:
     reloaded_items: ItemMapping = {}
     legacy_items: ItemMapping = {}
     hidden_items: ItemMapping = {}
@@ -220,12 +211,12 @@ async def load_datapack(item_pack_uri: AnyResource, gfx_pack_uri: AnyResource | 
             return
 
         case Ok(data):
-            dto = safe_decode(data, type=ItemPackDto)
+            pack_dto = safe_decode(data, type=dto.ItemPackDto)
 
-    if dto is None:
+    if pack_dto is None:
         return
 
-    item_groups = collect_items(dto.items)
+    item_groups = collect_items(pack_dto.items)
     item_pack = ItemPack(
         reloaded_items=item_groups.reloaded,
         legacy_items=item_groups.legacy,
@@ -243,7 +234,7 @@ async def load_datapack(item_pack_uri: AnyResource, gfx_pack_uri: AnyResource | 
             return
 
         case Ok(gfx_data):
-            gfx_dto = safe_decode(gfx_data, type=GfxPackDto)
+            gfx_dto = safe_decode(gfx_data, type=dto.GfxPackDto)
 
     if gfx_dto is None:
         return

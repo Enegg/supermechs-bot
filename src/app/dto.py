@@ -35,7 +35,6 @@ type LiteralSubtype = Literal[
 ]
 type UInt = Annotated[int, msgspec.Meta(ge=0)]
 type PosInt = Annotated[int, msgspec.Meta(gt=0)]
-type Name = Annotated[str, msgspec.Meta(min_length=3, max_length=32)]
 
 
 class ItemStatsDto(msgspec.Struct, kw_only=True):
@@ -105,7 +104,7 @@ class ItemStageDto(msgspec.Struct, kw_only=True):
 
 class ItemDto(msgspec.Struct, kw_only=True):
     id: PosInt
-    name: Name
+    name: Annotated[str, msgspec.Meta(min_length=3, max_length=32)]
     slot_id: LiteralSlot = msgspec.field(name="slot")
     element: LiteralElement
     subtype: LiteralSubtype | msgspec.UnsetType = msgspec.UNSET
@@ -121,3 +120,15 @@ class ItemPackDto(msgspec.Struct, kw_only=True, tag_field="version", tag="3"):
     name: str
     description: str
     items: abc.Sequence[ItemDto]
+
+
+class SpriteDto(msgspec.Struct, omit_defaults=True):
+    gfx: str
+    image: str
+    # joint
+    reloaded: bool = False
+
+
+class GfxPackDto(msgspec.Struct):
+    base_url: str
+    sprites: abc.Sequence[SpriteDto]
