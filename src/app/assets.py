@@ -13,7 +13,7 @@ from disnake import Color
 
 from app import paths
 from app.cattrs_utils import CONVERTER
-from app.class_utils import MappingParser, chain_maps
+from app.class_utils import chain_maps
 from resources import AnyResource, FileResource, HttpResource
 
 import supermechs.all as sm
@@ -240,11 +240,11 @@ class Assets:
     frantic_gifs: abc.Sequence[str]
 
 
-def _parse_emojis() -> Emojis:
+def load_assets() -> tuple[Emojis, Icons, Assets]:
+    assets_data = rtoml.loads(paths.ASSETS_TOML.read_text(encoding="utf-8"))
     sources: list[abc.Mapping[str, str]] = []
 
-    config = rtoml.loads(paths.ASSETS_TOML.read_text(encoding="utf-8"))
-    emojis_overrides: abc.Mapping[str, str] | None = config.get("emoji_overrides")
+    emojis_overrides: abc.Mapping[str, str] | None = assets_data.get("emoji_overrides")
 
     if emojis_overrides is not None:
         sources.append(emojis_overrides)
@@ -254,12 +254,11 @@ def _parse_emojis() -> Emojis:
     else:
         _LOG.warning("Emojis not cached")
 
-    data = chain_maps(sources)
-    return CONVERTER.structure(data, Emojis)
+    emojis = CONVERTER.structure(chain_maps(sources), Emojis)
+    assets = CONVERTER.structure(assets_data["misc"], Assets)
+    icons = CONVERTER.structure(assets_data["icon_overrides"], Icons)
+
+    return emojis, icons, assets
 
 
-_PARSER = MappingParser.from_path(paths.ASSETS_TOML)
-ASSETS = _PARSER.structure(Assets, "misc")
-ICONS = _PARSER.structure(Icons, "icon_overrides")
-del _PARSER
-EMOJIS = _parse_emojis()
+EMOJIS, ICONS, ASSETS = load_assets()
