@@ -1,5 +1,6 @@
 import logging
 import pathlib
+from asyncio import AbstractEventLoop as AbstractEventLoop
 from http import HTTPMethod as HTTPMethod, HTTPStatus as HTTPStatus
 from typing import Any, Final, Self, cast as type_cast, overload
 
@@ -10,8 +11,6 @@ import attrs
 import orjson
 import yarl
 from monads.result import Err, Ok, Result
-
-import disnake.http
 
 from app.typeshed import AsyncFunc, StrPath
 from app.utils import as_binary_unit
@@ -62,11 +61,13 @@ async def gather[T](*coros: AsyncFunc[[], T]) -> tuple[T, ...]:  # pyright: igno
     return tuple(out)
 
 
-def client_session(client: disnake.http.HTTPClient, /) -> aiohttp.ClientSession:
-    """Create a client session with client's connector & proxy."""
+def client_session(
+    connector: aiohttp.BaseConnector | None = None, loop: AbstractEventLoop | None = None
+) -> aiohttp.ClientSession:
+    """Initialize application-scope :class:`~aiohttp.ClientSession`."""
     global session
 
-    # .venv/Lib/site-packages/aiohttp/payload.py:396
+    # see `aiohttp.payload.JsonPayload`
     # aiohttp wants dumps(Any) -> str, then encodes it
     @attrs.define
     class _MockStr:
@@ -79,8 +80,9 @@ def client_session(client: disnake.http.HTTPClient, /) -> aiohttp.ClientSession:
         return _MockStr(orjson.dumps(obj))
 
     session = aiohttp.ClientSession(
-        connector=client.connector,
-        connector_owner=client.connector is None,
+        connector=connector,
+        connector_owner=connector is None,
+        loop=loop,
         timeout=aiohttp.ClientTimeout(total=30),
         json_serialize=_dumps,
     )
