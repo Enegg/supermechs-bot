@@ -1,9 +1,6 @@
-from collections import abc
-from contextlib import asynccontextmanager
 from typing import cast as type_cast, overload
 
 import anyio
-import attrs
 
 from app.typeshed import AsyncFunc
 
@@ -43,32 +40,3 @@ async def gather[T](*coros: AsyncFunc[[], T]) -> tuple[T, ...]:  # pyright: igno
             tg.start_soon(worker, i, coro)
 
     return tuple(out)
-
-
-@attrs.define
-class LockManager[KT]:
-    """Manager controlling `anyio.Lock` creation.
-
-    The first context to acquire a lock under a given key will evict it on release.
-    Subsequent access via the same key in that timeframe acquires the same lock.
-    """
-
-    _locks: dict[KT, anyio.Lock] = attrs.field(factory=dict, init=False)
-
-    @asynccontextmanager
-    async def acquire_for(self, key: KT, /) -> abc.AsyncGenerator[None]:
-        try:
-            lock = self._locks[key]
-            owner = False
-
-        except KeyError:
-            lock = self._locks[key] = anyio.Lock()
-            owner = True
-
-        try:
-            async with lock:
-                yield
-
-        finally:
-            if owner:
-                del self._locks[key]
