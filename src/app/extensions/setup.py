@@ -8,7 +8,7 @@ from disnake.ext import commands
 
 from app import devtools, i18n, paths, ui
 from app.assets import Colors
-from app.plugins_factory import create_dev_plugin
+from app.commands.plugins_factory import create_dev_plugin
 from app.typeshed import CommandInteraction
 from app.utils import format_exception, walk_extensions
 
