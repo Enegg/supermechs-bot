@@ -4,7 +4,6 @@ from functools import partial
 from typing import Final, NamedTuple
 
 import disnake
-from app.disnake_types import CommandInteraction
 from discord import NullUser, markdown as md
 from disnake import __version__ as disnake_version
 from disnake.utils import oauth_url
@@ -17,6 +16,7 @@ from app.devtools import debug_components
 from app.managers import packs
 from app.plugins_factory import create_plugin
 from app.system import BOT_PROCESS, get_ram_usage, get_sloc
+from app.typeshed import CommandInteraction
 from app.utils import as_binary_unit
 from resources import HttpResource
 

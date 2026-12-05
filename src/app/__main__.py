@@ -7,13 +7,13 @@ import anyio
 import anyio.abc
 
 import disnake
-from app.disnake_types import CommandInteraction
 from disnake.ext import commands
 
 from app import aio, i18n, paths
 from app.commands import exception_handling, mentions
 from app.core import CONFIG, config_logging
 from app.managers import loader
+from app.typeshed import CommandInteraction
 from app.utils import walk_extensions
 
 _LOG = logging.getLogger("main")

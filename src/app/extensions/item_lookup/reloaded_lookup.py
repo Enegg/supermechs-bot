@@ -3,7 +3,6 @@ import logging
 import math
 from typing import Final, Literal, NamedTuple
 
-from app.disnake_types import CommandInteraction
 from discord import AnyEmoji, markdown as md
 from disnake import MessageFlags
 from disnake.ext import commands
@@ -16,6 +15,7 @@ from app.commands.params import ELEMENT_CHOICES, SLOT_CHOICES, TIER_CHOICES
 from app.devtools import debug_components
 from app.gamerules import MAXED_ARENA_BUFFS
 from app.managers import gfx, packs
+from app.typeshed import CommandInteraction
 from resources import HttpResource
 
 from .helpers import (

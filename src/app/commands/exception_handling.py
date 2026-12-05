@@ -1,7 +1,6 @@
 import logging
 from contextlib import suppress
 
-from app.disnake_types import Bot, CommandInteraction
 from discord import ComponentLimits, markdown as md, text_to_file
 from discord.message_builder import MessageBuilder
 from disnake import Event, HTTPException, InteractionTimedOut
@@ -11,6 +10,7 @@ from disnake.ext import commands
 from app import i18n, ui
 from app.assets import Colors
 from app.core import CONFIG
+from app.typeshed import Bot, CommandInteraction
 from app.utils import format_exception
 
 _channel: Messageable | None = None

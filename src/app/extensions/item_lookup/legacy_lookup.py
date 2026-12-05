@@ -1,7 +1,6 @@
 import logging
 from typing import Final, Literal, NamedTuple
 
-from app.disnake_types import CommandInteraction
 from discord import ComponentLimits
 from disnake import MessageFlags
 from disnake.ext import commands
@@ -14,6 +13,7 @@ from app.commands.params import LEGACY_ELEMENT_CHOICES, LEGACY_TIER_CHOICES, SLO
 from app.devtools import debug_components
 from app.gamerules import MAXED_ARENA_BUFFS
 from app.managers import gfx, packs
+from app.typeshed import CommandInteraction
 from resources import HttpResource
 
 from .helpers import (

@@ -3,13 +3,13 @@ from typing import Final, Literal, NamedTuple
 import anyio
 
 import disnake
-from app.disnake_types import CommandInteraction
 from discord import ComponentLimits, markdown as md, text_to_file
 from disnake.ext import commands
 
 from app import devtools, i18n, paths, ui
 from app.assets import Colors
 from app.plugins_factory import create_dev_plugin
+from app.typeshed import CommandInteraction
 from app.utils import format_exception, walk_extensions
 
 plugin = create_dev_plugin(__name__)

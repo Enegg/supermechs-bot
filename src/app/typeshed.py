@@ -2,14 +2,22 @@ import logging
 from collections import abc
 from typing import TYPE_CHECKING, assert_type as assert_static_type
 
+import disnake
+from disnake.ext import commands
+
 if TYPE_CHECKING:
     import _typeshed
 
 __all__ = (
     "AsyncFunc",
+    "Bot",
+    "CommandInteraction",
     "ConvertibleToFloat",
     "ConvertibleToInt",
     "Factory",
+    "Interaction",
+    "MessageInteraction",
+    "ModalInteraction",
     "StrPath",
     "SupportsGe",
     "SupportsGt",
@@ -41,3 +49,9 @@ type SupportsGe[T] = _typeshed.SupportsDunderGE[T]
 
 type LogFilterType = logging.Filter | abc.Callable[[logging.LogRecord], logging.LogRecord | bool]
 """Type of an object acceptable as a Filter."""
+
+type Bot = commands.InteractionBot
+type Interaction = disnake.Interaction[Bot]
+type CommandInteraction = disnake.CommandInteraction[Bot]
+type MessageInteraction = disnake.MessageInteraction[Bot]
+type ModalInteraction = disnake.ModalInteraction[Bot]
