@@ -43,3 +43,6 @@ class FoodPower:
 MAX_RELOADED_ITEM_RANK = 13
 MAX_RELOADED_ITEM_LEVEL = 50
 LEGACY_PK_POWER = 76_800
+ARENA_SIZE = 10
+# since your mech always occupies one spot in the arena, the range is N-1
+MAX_RANGE = ARENA_SIZE - 1
