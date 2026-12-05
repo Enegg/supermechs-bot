@@ -25,7 +25,7 @@ def setup_event_loggers(client: disnake.Client, /) -> None:
     async def _() -> None:
         limit = client.session_start_limit
         assert limit is not None
-        _LOG.info(
+        _LOG_EVENT.info(
             f"Username: {client.user.name};"
             f" Session #{limit.total - limit.remaining}/{limit.total}"
             f" (expires {limit.reset_time:%d.%m.%Y %H:%M:%S})"
@@ -33,12 +33,12 @@ def setup_event_loggers(client: disnake.Client, /) -> None:
 
     @client.listen(disnake.Event.disconnect)
     async def _() -> None:
-        _LOG.info("Disconnected")
+        _LOG_EVENT.info("Disconnected")
 
     @client.listen(disnake.Event.slash_command)
     async def _(inter: CommandInteraction, /) -> None:
         command_name = inter.application_command.qualified_name
-        _LOG.info(
+        _LOG_EVENT.info(
             "%s (%d): /%s",
             inter.author.name,
             inter.author.id,
@@ -50,7 +50,7 @@ def setup_event_loggers(client: disnake.Client, /) -> None:
     async def _(inter: CommandInteraction, /) -> None:
         command_name = inter.application_command.qualified_name
         result = "failed" if inter.command_failed else "finished"
-        _LOG.info("Command by %s %s: /%s", inter.author, result, command_name)
+        _LOG_EVENT.info("Command by %s %s: /%s", inter.author, result, command_name)
 
 
 def setup_signal_handler(client: disnake.Client, tg: anyio.abc.TaskGroup) -> None:
