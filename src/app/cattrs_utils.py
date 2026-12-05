@@ -1,4 +1,4 @@
-from typing import Any, Final, NewType, NotRequired
+from typing import Any, Final, NotRequired
 from typing_extensions import TypedDict
 
 import cattrs
@@ -6,10 +6,7 @@ import cattrs
 from discord import AnyEmoji, CustomEmoji, UnicodeEmoji
 from disnake import PartialEmoji
 
-from app.utils import atoi_bin
 from resources import AnyResource, from_uri
-
-ByteSize = NewType("ByteSize", int)
 
 CONVERTER: Final = cattrs.Converter()
 
@@ -59,19 +56,4 @@ def _structure_emoji(value: Any, cls: type) -> AnyEmoji:
 CONVERTER.register_structure_hook_func(lambda x: x is AnyEmoji, _structure_emoji)
 
 
-@CONVERTER.register_structure_hook
-def _structure_binary_int(value: Any, _: object) -> ByteSize:
-    try:
-        return ByteSize(int(value))
-
-    except (ValueError, TypeError):
-        pass
-
-    if not isinstance(value, str):
-        msg = f"Invalid type: {value!r}"
-        raise TypeError(msg) from None
-
-    return ByteSize(atoi_bin(value))
-
-
-del _structure_resource, _structure_binary_int
+del _structure_resource
