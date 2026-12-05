@@ -28,3 +28,18 @@ MAXED_ARENA_SHOP: Final[arenashop.ArenaShopLevels] = sm.ArenaShop.maxed(ARENA_BO
 MAXED_ARENA_BUFFS: Final[arenashop.ArenaShop[AnyBonus]] = arenashop.bind_levels(
     MAXED_ARENA_SHOP, ARENA_BONUSES
 )
+
+
+class FoodPower:
+    common_item: Final = 400
+    rare_item: Final = 1_760
+    common_pk: Final = 10_000
+    rare_pk: Final = 50_000
+
+    common_pk_to_pk: Final = common_pk // 10 * 11  # +10%
+    rare_pk_to_pk: Final = rare_pk // 10 * 11  # +10%
+
+
+MAX_RELOADED_ITEM_RANK = 13
+MAX_RELOADED_ITEM_LEVEL = 50
+LEGACY_PK_POWER = 76_800

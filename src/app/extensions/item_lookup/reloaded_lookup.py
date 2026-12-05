@@ -13,7 +13,12 @@ from app.commands.autocompleters import item_name_autocomplete
 from app.commands.mentions import get_mention
 from app.commands.params import ELEMENT_CHOICES, SLOT_CHOICES, TIER_CHOICES
 from app.devtools import debug_components
-from app.gamerules import MAXED_ARENA_BUFFS
+from app.gamerules import (
+    MAX_RELOADED_ITEM_LEVEL,
+    MAX_RELOADED_ITEM_RANK,
+    MAXED_ARENA_BUFFS,
+    FoodPower,
+)
 from app.managers import gfx, packs
 from app.typeshed import CommandInteraction
 from resources import HttpResource
@@ -33,20 +38,7 @@ from .helpers import (
 import supermechs.all as sm
 from supermechs import stats
 
-
-class FoodPower:
-    common_item: Final = 400
-    rare_item: Final = 1_760
-    common_pk: Final = 10_000
-    rare_pk: Final = 50_000
-
-    common_pk_to_pk: Final = common_pk // 10 * 11  # +10%
-    rare_pk_to_pk: Final = rare_pk // 10 * 11  # +10%
-
-
 LINES_PER_BUTTON = 2
-MAX_RANK = 13
-MAX_LEVEL = 50
 
 
 class UIContext(NamedTuple):
@@ -72,7 +64,7 @@ class ComponentIds:
 
 
 def level_to_rank_emoji[T](level_index: int, default: T = None) -> AnyEmoji | T:
-    factor = MAX_RANK / MAX_LEVEL
+    factor = MAX_RELOADED_ITEM_RANK / MAX_RELOADED_ITEM_LEVEL
     new_index = math.floor(level_index * factor)
     return EMOJIS.get_rank(new_index, default)
 
