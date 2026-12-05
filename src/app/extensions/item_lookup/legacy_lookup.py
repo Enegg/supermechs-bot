@@ -11,7 +11,7 @@ from app.commands.autocompleters import item_name_autocomplete
 from app.commands.mentions import get_mention
 from app.commands.params import LEGACY_ELEMENT_CHOICES, LEGACY_TIER_CHOICES, SLOT_CHOICES
 from app.devtools import debug_components
-from app.gamerules import MAXED_ARENA_BUFFS
+from app.gamerules import LEGACY_PK_POWER, MAXED_ARENA_BUFFS
 from app.managers import gfx, packs
 from app.typeshed import CommandInteraction
 from resources import HttpResource
@@ -30,7 +30,6 @@ from .helpers import (
 import supermechs.all as sm
 from supermechs import stats
 
-LEGACY_PK_POWER = 76_800
 LINES_PER_BUTTON = 2
 
 
