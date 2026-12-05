@@ -13,7 +13,7 @@ from disnake import Color
 
 from app import paths
 from app.cattrs_utils import CONVERTER
-from app.class_utils import chain_maps
+from app.utils import chain_maps
 from resources import AnyResource, FileResource, HttpResource
 
 import supermechs.all as sm
