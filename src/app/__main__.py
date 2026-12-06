@@ -91,7 +91,9 @@ async def main() -> None:
     if CONFIG.indev:
         bot.get_global_command_named = partial(bot.get_guild_command_named, CONFIG.dev_guild_id)
 
-    sync.prevent_delayed_sync(bot)
+    # this patch has to be done mostly because plugins call this method with no opt-out
+    bot._schedule_delayed_command_sync = lambda: None  # pyright: ignore[reportPrivateUsage]
+
     i18n.load(paths.LOCALE_DIR)
     setup_event_loggers(bot)
     exception_handling.setup(bot)
