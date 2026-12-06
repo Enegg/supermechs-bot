@@ -139,7 +139,7 @@ class ItemPackDto(msgspec.Struct, kw_only=True, tag_field="version", tag="3"):
     items: abc.Sequence[ItemDto]
 
 
-class SpriteDto(msgspec.Struct, omit_defaults=True):
+class SpriteDto(msgspec.Struct, kw_only=True):
     gfx: str
     image: str
     # joint
