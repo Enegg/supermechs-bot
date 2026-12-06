@@ -1,7 +1,7 @@
 import logging
 from collections import abc
 
-from app.models.item_pack import ItemPack
+from app.structs import ItemPack
 
 import supermechs.all as sm
 
