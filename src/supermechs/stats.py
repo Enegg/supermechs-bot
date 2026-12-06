@@ -204,13 +204,14 @@ def bonus_mech_stats(stats: ItemStats, buffs: ArenaShop[AnyBonus]) -> ItemStats:
 
 
 def bonus_damage_vs_titan(stats: ItemStats, buffs: ArenaShop[AnyBonus]) -> ItemStats:
+    bonus_vs_titans = buffs.damage_vs_titans
     return ItemStats(
-        physical_damage_min=buffs.damage_vs_titans.apply(stats.physical_damage_min),
-        physical_damage_max=buffs.damage_vs_titans.apply(stats.physical_damage_max),
-        explosive_damage_min=buffs.damage_vs_titans.apply(stats.explosive_damage_min),
-        explosive_damage_max=buffs.damage_vs_titans.apply(stats.explosive_damage_max),
-        electric_damage_min=buffs.damage_vs_titans.apply(stats.electric_damage_min),
-        electric_damage_max=buffs.damage_vs_titans.apply(stats.electric_damage_max),
+        physical_damage_min=bonus_vs_titans.apply(stats.physical_damage_min),
+        physical_damage_max=bonus_vs_titans.apply(stats.physical_damage_max),
+        explosive_damage_min=bonus_vs_titans.apply(stats.explosive_damage_min),
+        explosive_damage_max=bonus_vs_titans.apply(stats.explosive_damage_max),
+        electric_damage_min=bonus_vs_titans.apply(stats.electric_damage_min),
+        electric_damage_max=bonus_vs_titans.apply(stats.electric_damage_max),
     )
 
 
