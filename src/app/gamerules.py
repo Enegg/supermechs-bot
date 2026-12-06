@@ -2,7 +2,6 @@ from collections import abc
 from typing import Final
 
 import supermechs.all as sm
-from supermechs import arenashop
 from supermechs.stats import AnyBonus, FlatBonus, MultiplierBonus
 
 ARENA_BONUSES: Final = sm.ArenaShop[abc.Sequence[AnyBonus]](
@@ -24,9 +23,11 @@ ARENA_BONUSES: Final = sm.ArenaShop[abc.Sequence[AnyBonus]](
     damage_vs_titans    =MultiplierBonus.from_percentages(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11),
     backfire_reduction  =MultiplierBonus.from_percentages(0, -1, -3, -5, -7, -9, -11, -13, -15, -17, -20),
 )  # fmt: skip
-MAXED_ARENA_SHOP: Final[arenashop.ArenaShopLevels] = sm.ArenaShop.maxed(ARENA_BONUSES)
-MAXED_ARENA_BUFFS: Final[arenashop.ArenaShop[AnyBonus]] = arenashop.bind_levels(
-    MAXED_ARENA_SHOP, ARENA_BONUSES
+MAXED_ARENA_BUFFS: Final = sm.ArenaShop[AnyBonus](
+    **{
+        category.name: getattr(ARENA_BONUSES, category.name)[-1]
+        for category in sm.ArenaShop.Category
+    }
 )
 
 
