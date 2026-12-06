@@ -7,8 +7,6 @@ import psutil
 
 from app.typeshed import StrPath
 
-__all__ = ("get_sloc",)
-
 BOT_PROCESS: Final = psutil.Process()
 
 

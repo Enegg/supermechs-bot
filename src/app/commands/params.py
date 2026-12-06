@@ -6,8 +6,6 @@ from disnake import Localized, OptionChoice
 
 from supermechs.enums import ItemElement, ItemRarity, ItemSlot
 
-__all__ = ("ELEMENT_CHOICES", "SLOT_CHOICES")
-
 SLOT_CHOICES = (
     OptionChoice(Localized("Torso", key="CHOICE_TORSO"), ItemSlot.torso.name),
     OptionChoice(Localized("Legs", key="CHOICE_LEGS"), ItemSlot.legs.name),
