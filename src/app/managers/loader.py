@@ -7,8 +7,7 @@ import msgspec
 from monads.result import Err, Ok
 
 from app import aio, dto
-from app.models.item_pack import ItemPack
-from app.models.sprite_pack import SpritePack
+from app.structs import ItemMapping, ItemPack, SpritePack
 from resources import AnyResource, HttpResource
 
 from . import gfx, packs
@@ -27,7 +26,6 @@ def safe_decode[T](data: abc.Buffer | str, /, *, type: type[T]) -> T | None:
         return None
 
 
-type ItemMapping = abc.Mapping[sm.Item.Id, sm.Item]
 type SpriteCollection = abc.Sequence[SpriteData]
 
 

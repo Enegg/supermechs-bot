@@ -1,6 +1,6 @@
 import logging
 
-from app.models.sprite_pack import SpriteKey, SpritePack
+from app.structs import SpriteKey, SpritePack
 from resources import HttpResource
 
 _LOG = logging.getLogger("managers")
