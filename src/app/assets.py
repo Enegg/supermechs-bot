@@ -18,8 +18,6 @@ from resources import AnyResource, FileResource, HttpResource
 
 import supermechs.all as sm
 
-__all__ = ("ASSETS", "EMOJIS", "ICONS", "Colors")
-
 _LOG = logging.getLogger()
 NULL_EMOJI: Final = UnicodeEmoji("❔")
 NULL_COLOR: Final = Color.default()

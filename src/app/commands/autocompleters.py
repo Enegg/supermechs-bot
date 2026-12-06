@@ -12,8 +12,6 @@ from app.typeshed import CommandInteraction
 if TYPE_CHECKING:
     from .params import FilledOptions
 
-__all__ = ("item_name_autocomplete",)
-
 
 class MatchQuality(enum.IntEnum):
     # match order:

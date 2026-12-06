@@ -4,9 +4,6 @@ from disnake.ui.action_row import normalize_components_to_dict
 
 from app import ui
 
-__all__ = ("debug_components",)
-
-
 debug_enabled: bool = False
 
 

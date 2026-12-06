@@ -13,8 +13,6 @@ from app.cattrs_utils import CONVERTER
 from app.utils import chain_maps
 from resources import AnyResource, from_uri
 
-__all__ = ("CONFIG",)
-
 
 @attrs.frozen(kw_only=True)
 class Config:

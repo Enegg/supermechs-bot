@@ -15,8 +15,6 @@ from app.utils import unset_to_default
 
 from supermechs.enums import ItemRarity, ItemStat
 
-__all__ = ("GetText", "Locale", "get_gettext", "get_message", "load")
-
 type LocalePair[KT] = tuple[KT, Locale]
 type I18nKey = Literal[
     "command-dev",
