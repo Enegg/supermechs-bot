@@ -8,7 +8,7 @@ from disnake.ext import commands
 from app import i18n, ui
 from app.assets import EMOJIS, ICONS, Colors, NoneEmoji
 from app.commands.autocompleters import item_name_autocomplete
-from app.commands.mentions import get_mention
+from app.commands.mentions import command_mention
 from app.commands.params import LEGACY_ELEMENT_CHOICES, LEGACY_TIER_CHOICES, SLOT_CHOICES
 from app.devtools import debug_components
 from app.gamerules import MAXED_ARENA_BUFFS
@@ -104,7 +104,7 @@ async def on_legacy_lookup_interaction(
     except KeyError:
         await inter.response.edit_message(components=ui.Container(
             ui.TextDisplay(
-                gettext("item-lookup-item-not-available", command=get_mention("legacy-item"))
+                gettext("item-lookup-item-not-available", command=command_mention("legacy-item", inter))
             ),
             accent_colour=Colors.error,
         ))  # fmt: skip
@@ -119,7 +119,7 @@ async def on_legacy_lookup_interaction(
         # we cannot easily tell if the item has not changed. (save for parsing the message and comparing item names)
         # If it did, it's going to confuse the user, so lets inform them (even if it didn't)
         await inter.followup.send(
-            gettext("item-lookup-item-changed-info", command=get_mention("legacy-item")),
+            gettext("item-lookup-item-changed-info", command=command_mention("legacy-item", inter)),
             ephemeral=True,
         )
         return

@@ -10,7 +10,7 @@ from disnake.ext import commands
 from app import i18n, ui
 from app.assets import EMOJIS, ICONS, NULL_EMOJI, Colors, NoneEmoji
 from app.commands.autocompleters import item_name_autocomplete
-from app.commands.mentions import get_mention
+from app.commands.mentions import command_mention
 from app.commands.params import ELEMENT_CHOICES, SLOT_CHOICES, TIER_CHOICES
 from app.devtools import debug_components
 from app.gamerules import MAXED_ARENA_BUFFS
@@ -145,7 +145,7 @@ async def on_reloaded_lookup_interaction(
     # 1. The ID is invalid. Can't do much but disabling the view and/or sending a message:
     except KeyError:
         await inter.response.edit_message(components=ui.Container(
-            ui.TextDisplay(gettext("item-lookup-item-not-available", command=get_mention("item"))),
+            ui.TextDisplay(gettext("item-lookup-item-not-available", command=command_mention("item", inter))),
             accent_colour=Colors.error,
         ))  # fmt: skip
         return
@@ -166,7 +166,7 @@ async def on_reloaded_lookup_interaction(
         # we cannot easily tell if the item has not changed. (save for parsing the message and comparing item names)
         # If it did, it's going to confuse the user, so lets inform them (even if it didn't)
         await inter.followup.send(
-            gettext("item-lookup-item-changed-info", command=get_mention("item")),
+            gettext("item-lookup-item-changed-info", command=command_mention("item", inter)),
             ephemeral=True,
         )
         return
