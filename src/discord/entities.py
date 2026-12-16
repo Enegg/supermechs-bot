@@ -50,17 +50,27 @@ class Asset(msgspec.Struct, frozen=True):
     """The file format of the asset."""
     size: Size = 0
     """The dimensions of the image asset. `0` uses the default size for that asset."""
+    animated: bool = False
+    """Whether the asset is animated."""
 
     @property
     def full_url(self) -> str:
-        """The full URL of the asset, including format and size."""
-        if self.size == 0:
+        """The full URL of the asset."""
+        if self.size == 0 and not self.animated:
             return f"{self.base_url}.{self.format}"
-        return f"{self.base_url}.{self.format}?size={self.size}"
+
+        query_params: list[tuple[str, str | int]] = []
+
+        if self.size != 0:
+            query_params.append(("size", self.size))
+        if self.animated:
+            query_params.append(("animated", "true"))
+
+        return f"{self.base_url}.{self.format}?{'&'.join(f'{k}={v}' for k, v in query_params)}"
 
     @classmethod
     def from_emoji(cls, emoji_id: int, animated: bool = False) -> Self:
-        return cls(base_url=f"{CDN}/emojis/{emoji_id}", format="gif" if animated else "webp")
+        return cls(base_url=f"{CDN}/emojis/{emoji_id}", format="webp", animated=animated)
 
 
 type AnyEmoji = UnicodeEmoji | CustomEmoji
