@@ -22,18 +22,11 @@ from disnake.ext import commands
 from app import aio, dto, i18n, paths, structs
 from app.commands import exception_handling
 from app.const import Ansi
+from app.conversion import read_and_parse_file, try_enum, unset_to_default
 from app.core.state import I18nStore, State
 from app.pack_conversion import collect_items
 from app.typeshed import Bot, CommandInteraction, ResultTuple, StrPath
-from app.utils import (
-    JsonFormatter,
-    async_result,
-    get_source_stats,
-    read_and_parse_file,
-    strip_cwd,
-    try_enum,
-    unset_to_default,
-)
+from app.utils import JsonFormatter, async_result, get_source_stats, strip_cwd
 from resources import AnyResource, HttpResource
 
 from supermechs.enums import ItemStat

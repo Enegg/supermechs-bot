@@ -1,8 +1,6 @@
 import datetime as dt
-import enum
 import logging
 import os
-import pathlib
 import reprlib
 import threading
 import traceback
@@ -11,9 +9,7 @@ from typing import Literal, NamedTuple, get_args as get_type_args, override
 
 import anyio
 import anyio.to_thread
-import msgspec
 import orjson
-import rtoml
 
 from disnake.utils import utcnow as utcnow
 
@@ -30,8 +26,6 @@ __all__ = (
     "limited_repr",
     "normalize_traceback",
     "strip_cwd",
-    "try_enum",
-    "unset_to_default",
     "utcnow",
 )
 
@@ -158,11 +152,6 @@ def chain_maps[KT, VT](maps: abc.Sequence[abc.Mapping[KT, VT]], /) -> abc.Mappin
     return ChainMap(*maps)  # pyright: ignore[reportArgumentType]
 
 
-def unset_to_default[T](v: T | msgspec.UnsetType, /, default: T = None) -> T:
-    """Return `default` when `v` is :data:`msgspec.UNSET`, `v` otherwise."""
-    return default if v is msgspec.UNSET else v
-
-
 class SourceStats(NamedTuple):
     file_count: int = 0
     total_chars: int = 0
@@ -213,13 +202,6 @@ async def get_source_stats(directory: StrPath = ".", /) -> SourceStats:
     return SourceStats(file_count, total_chars, total_lines, significant_lines, classes, functions)
 
 
-def try_enum[E: enum.Enum](key: str, enum_type: type[E]) -> E | None:
-    try:
-        return enum_type[key]
-    except KeyError:
-        return None
-
-
 async def async_result[T, E: BaseException](
     coro: abc.Awaitable[T], /, *excs: type[E]
 ) -> ResultTuple[T, E]:
@@ -228,47 +210,6 @@ async def async_result[T, E: BaseException](
 
     except excs as err:
         return None, err
-
-
-def read_and_parse_file[T](
-    path: StrPath, /, *, type: type[T]
-) -> ResultTuple[T, OSError | rtoml.TomlParsingError | msgspec.DecodeError]:
-    path = pathlib.Path(path)
-
-    match path.suffix:
-        case ".toml":
-            try:
-                toml_text = path.read_text(encoding="utf-8")
-            except OSError as exc:
-                return None, exc
-
-            try:
-                toml_dict = rtoml.loads(toml_text)
-            except rtoml.TomlParsingError as exc:
-                return None, exc
-
-            try:
-                obj = msgspec.convert(toml_dict, type=type)
-            except msgspec.DecodeError as exc:
-                return None, exc
-
-            return obj, None
-
-        case ".json":
-            try:
-                json_bytes = path.read_bytes()
-            except OSError as exc:
-                return None, exc
-
-            try:
-                obj = msgspec.json.decode(json_bytes, type=type)
-            except msgspec.DecodeError as exc:
-                return None, exc
-
-            return obj, None
-
-        case unknown:
-            return None, OSError(f"Unknown file type: {unknown!r}")
 
 
 class JsonFormatter(logging.Formatter):

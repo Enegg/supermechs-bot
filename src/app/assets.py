@@ -10,8 +10,8 @@ from discord import AnyEmoji, CustomEmoji
 from disnake import Color
 
 from app import const, paths
-from app.conversion import CONVERTER
-from app.utils import chain_maps, read_and_parse_file
+from app.conversion import CONVERTER, read_and_parse_file
+from app.utils import chain_maps
 from resources import AnyResource, HttpResource
 
 import supermechs.all as sm
