@@ -141,16 +141,6 @@ def format_damage_average(lo: int | float, hi: int | float, /, *, decimals: int 
     return f"{str_mean} ±{str_dev}%"
 
 
-def format_range(lo: int, hi: int, /) -> str:
-    if hi <= 0:
-        return f"{lo}+"
-
-    if lo == hi:
-        return str(lo)
-
-    return f"{lo}-{hi}"
-
-
 def format_range_display(item: sm.Item, stats: sm.ItemStats, /) -> str:
     damage_emoji = EMOJIS.get_element(item.element).mention
     empty_emoji = EMOJIS.arena_position_empty.mention
@@ -266,7 +256,13 @@ def format_stats(
     if item_stats.jump:
         stats_lines.append(fmt(item_stats.jump, ItemStat.jump))
     if item_stats.range_min:
-        stats_lines.append(fmt(format_range(item_stats.range_min, item_stats.range_max), ItemStat.range))
+        if item_stats.range_max <= 0:
+            range_str = f"{item_stats.range_min}+"
+        elif item_stats.range_min == item_stats.range_max:
+            range_str = str(item_stats.range_min)
+        else:
+            range_str = f"{item_stats.range_min}-{item_stats.range_max}"
+        stats_lines.append(fmt(range_str, ItemStat.range))
     if item_stats.push:
         count = 1 if item_stats.push > MAX_EMOJIS else item_stats.push
         stats_lines.append(fmte(str(EMOJIS.stat_push) * count, item_stats.push, ItemStat.push))
