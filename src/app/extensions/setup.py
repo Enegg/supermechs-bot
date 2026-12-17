@@ -133,7 +133,7 @@ def create_console(ctx: DevtoolsUIContext, state: State) -> ui.MessageComponents
 @commands.is_owner()
 async def slash_devtools(inter: CommandInteraction) -> None:
     """Open developer console."""
-    state = State.magically_get_state()
+    state = State.get_instance()
     ctx = DevtoolsUIContext(last_reload_plugin_name=state.debug.reloaded_plugin_name)
     components = create_console(ctx, state)
     await inter.response.send_message(
@@ -146,7 +146,7 @@ async def _(inter: ui.MessageInteraction) -> None:
     if not inter.data.custom_id.startswith(ComponentIds.prefix):
         return
 
-    state = State.magically_get_state()
+    state = State.get_instance()
 
     if not await state.bot.is_owner(inter.author):
         await inter.response.send_message("You cannot use this.", ephemeral=True)

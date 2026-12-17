@@ -59,6 +59,5 @@ class State:
     debug: Final[DebugOptions] = attrs.Factory(DebugOptions)
 
     @classmethod
-    def magically_get_state(cls) -> Self:
-        # TODO: make it less magical
+    def get_instance(cls) -> Self:
         return cls.instance

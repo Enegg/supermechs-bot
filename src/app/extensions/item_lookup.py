@@ -404,7 +404,7 @@ def item_name_autocomplete(
     inter: CommandInteraction, input: str, reloaded: bool
 ) -> AutocompleteReturnType:
     """Autocomplete for items with regard for slot, element & rarity."""
-    state = State.magically_get_state()
+    state = State.get_instance()
     filled_options: FilledOptions = type_cast("FilledOptions", inter.filled_options)
 
     items = stuff.filter_items(
@@ -445,7 +445,7 @@ async def slash_item(
     rarity:
         Remove suggestions below this rarity. {{ ITEM_TIER }}
     """  # noqa: D400
-    state = State.magically_get_state()
+    state = State.get_instance()
     gettext = i18n.get_gettext(inter, state)
 
     for item in stuff.filter_items(state.item_pack.reloaded_items, slot, element, rarity):
@@ -473,7 +473,7 @@ async def slash_item(
 
 
 async def on_reloaded_lookup_interaction(inter: ui.MessageInteraction) -> None:
-    state = State.magically_get_state()
+    state = State.get_instance()
     component, ctx = parse_reloaded_component_id(inter.data.custom_id)
     gettext = i18n.get_gettext(inter, state)
     item_pack = state.item_pack
@@ -885,7 +885,7 @@ async def slash_legacy_item(
     rarity:
         Remove suggestions below this rarity. {{ ITEM_TIER }}
     """
-    state = State.magically_get_state()
+    state = State.get_instance()
     gettext = i18n.get_gettext(inter, state)
 
     for item in stuff.filter_items(state.item_pack.legacy_items, slot, element, rarity):
@@ -906,7 +906,7 @@ async def slash_legacy_item(
 
 
 async def on_legacy_lookup_interaction(inter: ui.MessageInteraction) -> None:
-    state = State.magically_get_state()
+    state = State.get_instance()
     component, ctx = parse_legacy_component_id(inter.data.custom_id)
     gettext = i18n.get_gettext(inter, state)
     item_pack = state.item_pack
