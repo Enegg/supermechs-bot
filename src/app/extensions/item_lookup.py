@@ -1,23 +1,27 @@
 import datetime as dt
+import enum
 import math
 from collections import abc
-from typing import Final, Literal, NamedTuple
+from difflib import SequenceMatcher
+from functools import partial
+from itertools import islice
+from typing import Final, Literal, NamedTuple, cast as type_cast
+from typing_extensions import TypedDict
 
-from discord import AnyEmoji, ComponentLimits, CustomEmoji, markdown as md
-from disnake import Event, MessageFlags
+from discord import (
+    AnyEmoji,
+    AutocompleteReturnType,
+    ComponentLimits,
+    CustomEmoji,
+    InteractionLimits,
+    markdown as md,
+)
+from disnake import Event, Localized, MessageFlags, OptionChoice
 from disnake.ext import commands
 
 from app import i18n, ui
 from app.assets import EMOJIS, ICONS, NULL_EMOJI, Colors
-from app.commands.autocompleters import item_name_autocomplete
 from app.commands.mentions import command_mention
-from app.commands.params import (
-    ELEMENT_CHOICES,
-    LEGACY_ELEMENT_CHOICES,
-    LEGACY_TIER_CHOICES,
-    SLOT_CHOICES,
-    TIER_CHOICES,
-)
 from app.commands.plugins_factory import create_plugin
 from app.devtools import debug_components
 from app.gamerules import (
@@ -35,13 +39,53 @@ from resources import HttpResource
 
 import supermechs.all as sm
 from supermechs import stats
-from supermechs.enums import ItemStat
+from supermechs.enums import ItemElement, ItemRarity, ItemSlot, ItemStat
 
 MAX_EMOJIS = 4
 """Threshold for multiple emojis shown inline in the stats field."""
 LINES_PER_BUTTON = 2
 # if we have space for it, add some padding for clarity
 RANGE_DISPLAY_PADDING = 2
+
+SLOT_CHOICES = (
+    OptionChoice(Localized("Torso", key="CHOICE_TORSO"), ItemSlot.torso.name),
+    OptionChoice(Localized("Legs", key="CHOICE_LEGS"), ItemSlot.legs.name),
+    OptionChoice(Localized("Drone", key="CHOICE_DRONE"), ItemSlot.drone.name),
+    OptionChoice(Localized("Side weapon", key="CHOICE_SIDE_WEAPON"), ItemSlot.side_weapon.name),
+    OptionChoice(Localized("Top weapon", key="CHOICE_TOP_WEAPON"), ItemSlot.top_weapon.name),
+    OptionChoice(Localized("Teleport", key="CHOICE_TELEPORT"), ItemSlot.teleport.name),
+    OptionChoice(Localized("Charge Engine", key="CHOICE_CHARGE"), ItemSlot.charge.name),
+    OptionChoice(Localized("Grappling Hook", key="CHOICE_HOOK"), ItemSlot.hook.name),
+    OptionChoice(Localized("Shield", key="CHOICE_SHIELD"), ItemSlot.shield.name),
+    OptionChoice(Localized("Module", key="CHOICE_MODULE"), ItemSlot.module.name),
+    OptionChoice(Localized("Perk", key="CHOICE_PERK"), ItemSlot.perk.name),
+)
+ELEMENT_CHOICES = (
+    OptionChoice(Localized("Physical", key="CHOICE_PHYS"), ItemElement.physical.name),
+    OptionChoice(Localized("Explosive", key="CHOICE_EXPL"), ItemElement.explosive.name),
+    OptionChoice(Localized("Electric", key="CHOICE_ELEC"), ItemElement.electric.name),
+    OptionChoice(Localized("Combined", key="CHOICE_COMB"), ItemElement.combined.name),
+    OptionChoice(Localized("Other", key="CHOICE_NONE"), ItemElement.other.name),
+)
+LEGACY_ELEMENT_CHOICES = (*ELEMENT_CHOICES[:3], ELEMENT_CHOICES[-1])
+LEGACY_TIER_CHOICES = (
+    OptionChoice(Localized("Common", key="CHOICE_C"), ItemRarity.common.name),
+    OptionChoice(Localized("Rare", key="CHOICE_R"), ItemRarity.rare.name),
+    OptionChoice(Localized("Epic", key="CHOICE_E"), ItemRarity.epic.name),
+    OptionChoice(Localized("Legendary", key="CHOICE_L"), ItemRarity.legendary.name),
+    OptionChoice(Localized("Mythical", key="CHOICE_M"), ItemRarity.mythical.name),
+)
+TIER_CHOICES = (
+    *LEGACY_TIER_CHOICES,
+    OptionChoice(Localized("Divine", key="CHOICE_D"), ItemRarity.divine.name),
+    OptionChoice(Localized("Perk", key="CHOICE_P"), ItemRarity.perk.name),
+)
+
+
+class FilledOptions(TypedDict, total=False, closed=True):
+    slot: str
+    element: str
+    rarity: str
 
 
 def format_real(num: int | float, decimals: int) -> str:
@@ -363,10 +407,148 @@ def level_to_rank_emoji[T](level_index: int, default: T = None) -> AnyEmoji | T:
     return EMOJIS.get_rank(new_index, default)
 
 
+class MatchQuality(enum.IntEnum):
+    # match order:
+    # 1. name == query (caseless)
+    exact = enum.auto()
+    # 2. Overcharged Rocket Battery => "ORB" == query (caseless)
+    acronym = enum.auto()
+    # 3. name.startswith(query); for multi-word names this also considers inner words
+    prefix = enum.auto()
+    # 4. query in name
+    substring = enum.auto()
+    # 5. Levenshtein distance
+    fuzzy = enum.auto()
+
+
+class ItemMatch(NamedTuple):
+    name: str
+    quality: MatchQuality
+    word_index: int = 0
+    fuzzy_score: float = 0.0
+
+
+def acronym_of(name: str, /) -> str | None:
+    """Return an acronym of a name, or None if there's only one capital letter in the name.
+
+    >>> print(acronym_of("Overcharged Rocket Battery"))
+    orb
+    >>> print(acronym_of("Single"))
+    None
+    """
+    if not name:
+        return None
+    if name[0].isupper() and name[1:].islower():
+        # don't bother with single capital letters
+        return None
+    # names which are partially acronyms are fine
+    return "".join(filter(str.isupper, name)).lower()
+
+
+def get_ratio(name: str, matcher: SequenceMatcher[str], cutoff: float) -> float:
+    matcher.set_seq1(name)
+
+    if (score := matcher.real_quick_ratio()) < cutoff:
+        return score
+
+    if (score := matcher.quick_ratio()) < cutoff:
+        return score
+
+    return matcher.ratio()
+
+
+def find_matches(
+    item_names: abc.Iterable[str], query: str, cutoff: float = 2 / 3
+) -> list[ItemMatch]:
+    # TODO: operate on "tokens", i.e. "HeronMark" should be seen as-if it was ["Heron", "Mark"]
+    query_lowercase = query.casefold()
+
+    results: list[ItemMatch] = []
+
+    seq_matcher = SequenceMatcher(b=query_lowercase)
+
+    for name in item_names:
+        name_lowercase = name.casefold()
+
+        if name_lowercase.startswith(query_lowercase):
+            results.append(ItemMatch(
+                name=name,
+                quality=MatchQuality.exact
+                if len(name_lowercase) == len(query_lowercase)
+                else MatchQuality.prefix,
+            ))  # fmt: skip
+            continue
+
+        if acronym_of(name) == query_lowercase:
+            results.append(ItemMatch(name, quality=MatchQuality.acronym))
+            continue
+
+        last_space_index = 0
+        # in "my new item", "new" is word_index == 1
+        word_index = 0
+
+        while (last_space_index := name_lowercase.find(" ", last_space_index) + 1) != 0:
+            word_index += 1
+            if name_lowercase.startswith(query_lowercase, last_space_index):
+                results.append(ItemMatch(name, MatchQuality.prefix, word_index=word_index))
+                break
+        else:
+            # this is effectively `query_lowercase in name_lowercase`, but also finds number of spaces
+            if (query_index := name_lowercase.find(query_lowercase)) != -1:
+                results.append(ItemMatch(
+                    name,
+                    quality=MatchQuality.substring,
+                    # number of spaces preceeding the match == index of first matching word
+                    word_index=name_lowercase.count(" ", None, query_index),
+                ))  # fmt: skip
+                continue
+
+            ratios = [
+                get_ratio(name_part, seq_matcher, cutoff) for name_part in name_lowercase.split(" ")
+            ]
+
+            best_ratio = max(ratios)
+            if best_ratio > cutoff:
+                results.append(
+                    ItemMatch(
+                        name,
+                        quality=MatchQuality.fuzzy,
+                        word_index=ratios.index(best_ratio),
+                        fuzzy_score=best_ratio,
+                    )
+                )
+
+    results.sort(key=lambda s: (-s.quality, -s.word_index, s.fuzzy_score), reverse=True)
+    return results
+
+
+def item_name_autocomplete(
+    inter: CommandInteraction, input: str, reloaded: bool
+) -> AutocompleteReturnType:
+    """Autocomplete for items with regard for slot, element & rarity."""
+    filled_options: FilledOptions = type_cast("FilledOptions", inter.filled_options)
+
+    items = packs.filter_items(
+        slot=filled_options.get("slot"),
+        element=filled_options.get("element"),
+        rarity=filled_options.get("rarity"),
+        legacy=not reloaded,
+    )
+    names = (item.name for item in items)
+    input = input.strip()
+
+    if not input:
+        return list(islice(names, InteractionLimits.autocomplete_options))
+
+    matching = find_matches(names, input)
+    del matching[InteractionLimits.autocomplete_options :]
+    return [match.name for match in matching]
+
+
 @plugin.slash_command(name="item")
 async def slash_item(
     inter: CommandInteraction,
-    name: str = commands.Param(autocomplete=item_name_autocomplete),
+    name: str = commands.Param(autocomplete=partial(item_name_autocomplete, reloaded=True)),
     slot: str | None = commands.Param(None, choices=SLOT_CHOICES),
     element: str | None = commands.Param(None, choices=ELEMENT_CHOICES),
     rarity: str | None = commands.Param(None, choices=TIER_CHOICES),
@@ -799,7 +981,7 @@ class LegacyComponentIds:
 @plugin.slash_command(name="legacy-item")
 async def slash_legacy_item(
     inter: CommandInteraction,
-    name: str = commands.Param(autocomplete=item_name_autocomplete),
+    name: str = commands.Param(autocomplete=partial(item_name_autocomplete, reloaded=False)),
     slot: str | None = commands.Param(None, choices=SLOT_CHOICES),
     element: str | None = commands.Param(None, choices=LEGACY_ELEMENT_CHOICES),
     rarity: str | None = commands.Param(None, choices=LEGACY_TIER_CHOICES),
