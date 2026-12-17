@@ -1,5 +1,4 @@
 import logging
-from contextlib import suppress
 
 from discord import ComponentLimits, markdown as md, text_to_file
 from discord.message_builder import MessageBuilder
@@ -71,8 +70,10 @@ def exception_to_message(exc: BaseException, inter: CommandInteraction, /) -> Me
 
 async def on_slash_command_error(inter: CommandInteraction, exc: commands.CommandError) -> None:
     if (msg := get_user_error_message(inter, exc)) is not None:
-        with suppress(InteractionTimedOut):
+        try:
             await inter.send(msg, ephemeral=True)
+        except InteractionTimedOut:
+            pass
         return
 
     error = exc.original if isinstance(exc, commands.CommandInvokeError) else exc
@@ -98,8 +99,11 @@ else:
         if _channel is not None:
             await _channel.send(**builder.get_send_params())
 
-        with suppress(InteractionTimedOut):
+        try:
             await inter.send(i18n.get_message(inter.locale, "command-error"), ephemeral=True)
+
+        except InteractionTimedOut:
+            pass
 
 
 def setup(bot: Bot, /) -> None:
