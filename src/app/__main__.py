@@ -60,7 +60,8 @@ def setup_signal_handler(client: disnake.Client, tg: anyio.abc.TaskGroup) -> Non
         del frame
         sig = signal.Signals(signum).name
         _LOG.warning("Received %s, stopping", sig)
-        tg.start_soon(client.close)
+        if not client.is_closed():
+            tg.start_soon(client.close)
 
     signal.signal(signal.SIGINT, handle)
     signal.signal(signal.SIGTERM, handle)
