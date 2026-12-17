@@ -1,30 +1,12 @@
 import logging
 from collections import abc
-from typing import TYPE_CHECKING, assert_type as assert_static_type
+from typing import TYPE_CHECKING
 
 import disnake
 from disnake.ext import commands
 
 if TYPE_CHECKING:
     import _typeshed
-
-__all__ = (
-    "AsyncFunc",
-    "Bot",
-    "CommandInteraction",
-    "ConvertibleToFloat",
-    "ConvertibleToInt",
-    "Factory",
-    "Interaction",
-    "MessageInteraction",
-    "ModalInteraction",
-    "StrPath",
-    "SupportsGe",
-    "SupportsGt",
-    "SupportsLe",
-    "SupportsLt",
-    "assert_static_type",
-)
 
 type Factory[RetT] = abc.Callable[[], RetT]
 """0-argument callable returning an object of given type."""
