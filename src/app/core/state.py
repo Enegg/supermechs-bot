@@ -5,9 +5,9 @@ import attrs
 
 from disnake import Locale
 from disnake.abc import Messageable
-from disnake.ext import commands
 
 from app import structs
+from app.typeshed import Bot
 from app.utils import SourceStats, limited_repr
 
 from supermechs.enums import ItemStat
@@ -40,7 +40,7 @@ class DebugOptions:
 class State:
     instance: ClassVar[Self]
 
-    bot: Final[commands.InteractionBot]
+    bot: Final[Bot]
 
     logs_channel: Messageable | None = None
     bot_user_info: structs.BotUserInfo = attrs.Factory(structs.BotUserInfo)
