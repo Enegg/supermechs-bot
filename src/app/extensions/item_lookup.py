@@ -752,7 +752,18 @@ def get_reloaded_item_summary(
         f"{gettext('item-lookup-power-level')}: **{power_level}** {level_to_rank_emoji(ctx.level_index, NULL_EMOJI)}",
     ]
 
+    title = ui.TextDisplay("\n".join(title_lines))
+
+    match ICONS.get_item_slot(item.slot_id):
+        case HttpResource(url):
+            add_component(ui.Section(title, accessory=ui.thumbnail(url)))
+
+        case _:
+            add_component(title)
+
     # - - - - - - - - - - - - - - - - - - - - power required - - - - - - - - - - - - - - - - - - - -
+    level_info_lines: list[str] = []
+
     if power_required := levels[ctx.level_index].power_required:
         # energizing
         power_line = (
@@ -786,11 +797,11 @@ def get_reloaded_item_summary(
         if power_kits:
             power_line += f"({' '.join(power_kits)})"
 
-        title_lines.append(power_line)
+        level_info_lines.append(power_line)
 
     # - - - - - - - - - - - - - - - - - - - - - gold costs - - - - - - - - - - - - - - - - - - - - -
     if cumulative_gold_cost := sum(levels[i].upgrade_gold_cost for i in range(ctx.level_index)):
-        title_lines.append(
+        level_info_lines.append(
             f"{gettext('item-lookup-total-upgrade-cost')}: "
             f"**{format_real_to_metric(cumulative_gold_cost)}** "
             f"{embed_emoji_name(EMOJIS.currency_gold, cumulative_gold_cost)}"
@@ -798,26 +809,29 @@ def get_reloaded_item_summary(
 
     if is_max_level and not is_max_stage:
         if stage.evolution_gold_cost:
-            title_lines.append(
+            level_info_lines.append(
                 f"{gettext('item-lookup-evolution-cost')}: "
                 f"**{format_real_to_metric(stage.evolution_gold_cost)}** "
                 f"{embed_emoji_name(EMOJIS.currency_gold, stage.evolution_gold_cost)}"
             )
         elif stage.ascension_gold_cost:
-            title_lines.append(
+            level_info_lines.append(
                 f"{gettext('item-lookup-ascension-cost')}: "
                 f"**{format_real_to_metric(stage.ascension_gold_cost)}** "
                 f"{embed_emoji_name(EMOJIS.currency_gold, stage.ascension_gold_cost)}"
             )
 
-    title = ui.TextDisplay("\n".join(title_lines))
+    if power_required >= METRIC_FORMAT_THRESHOLD or cumulative_gold_cost >= METRIC_FORMAT_THRESHOLD:
+        level_info_lines.append(
+            f"-# Hint: press {EMOJIS.stat_power} or {EMOJIS.currency_gold} to view the exact values!"
+        )
 
-    match ICONS.get_item_slot(item.slot_id):
-        case HttpResource(url):
-            add_component(ui.Section(title, accessory=ui.thumbnail(url)))
-
-        case _:
-            add_component(title)
+    if level_info_lines:
+        add_component(ui.Collapsible(ui.CollapsibleItem(
+            "Level info",
+            ui.TextDisplay("\n".join(level_info_lines)),
+            expanded=False,
+        )))  # fmt: skip
 
     # ------------------------------------------- stats --------------------------------------------
     if item.subtype is sm.Item.Subtype.power_kit:
@@ -938,23 +952,15 @@ def get_reloaded_item_summary(
             custom_id=make_reloaded_component_id(ReloadedComponentIds.level_select, ctx),
         )))  # fmt: skip
 
-    # ------------------------------------- tips, release date -------------------------------------
-    tip_display: list[str] = []
-
-    if power_required >= METRIC_FORMAT_THRESHOLD or cumulative_gold_cost >= METRIC_FORMAT_THRESHOLD:
-        tip_display.append(
-            f"-# tip: press {EMOJIS.stat_power} or {EMOJIS.currency_gold} to view the exact values!"
-        )
+    # ---------------------------------------- release date ----------------------------------------
     if item.release_date is not None:
         when = gettext(
             "item-lookup-released"
             if item.release_date < dt.datetime.now(tz=dt.UTC)
             else "item-lookup-releases"
         )
-        tip_display.append(f"-# {when} {md.format_dt(item.release_date, 'R')}")
+        add_component(ui.TextDisplay(f"-# {when} {md.format_dt(item.release_date, 'R')}"))
 
-    if tip_display:
-        add_component(ui.TextDisplay("\n".join(tip_display)))
     return container
 
 
