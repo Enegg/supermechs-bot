@@ -103,16 +103,12 @@ wheels = [
 
 [[package]]
 name = "disnake"
-version = "2.12.0"
-source = { registry = "https://pypi.org/simple" }
+version = "2.12.0a135+g0a52b8b9"
+source = { git = "https://github.com/DisnakeDev/disnake?rev=feature%2Fcollapsible-component#0a52b8b9c973ad03481664630845379548a52701" }
 dependencies = [
     { name = "aiohttp" },
     { name = "typing-extensions" },
     { name = "yarl" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/6e/38/ea128bb6c40e23ac73edab97f5f4b5eb6ef1865e1ff3e7f02d6457ef03de/disnake-2.12.0.tar.gz", hash = "sha256:7cbef25d5f5968e24ccc6ec896d12a7d51581dfef7e27871e2992b025e071efe", size = 1084527, upload-time = "2026-02-21T18:12:08.251Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/fe/fc/92c17c2e35267737ae1e1cd713e2beb7d7459030e1e2545d5eeb84aa4411/disnake-2.12.0-py3-none-any.whl", hash = "sha256:b2f2340bac5cd23262493ae615a5f7e03122b60193485e2eb8f5a358f79f0b4d", size = 1183905, upload-time = "2026-02-21T18:12:06.188Z" },
 ]
 
 [[package]]
@@ -484,7 +480,7 @@ requires-dist = [
     { name = "anyio", specifier = "==4.*" },
     { name = "attrs", specifier = ">=23.2.0" },
     { name = "cattrs", specifier = ">=24.1.2" },
-    { name = "disnake", specifier = ">=2.12.0" },
+    { name = "disnake", git = "https://github.com/DisnakeDev/disnake?rev=feature%2Fcollapsible-component" },
     { name = "disnake-ext-plugins", specifier = "==0.3.*" },
     { name = "monads", git = "https://github.com/Enegg/py-monads?rev=v0.1.3" },
     { name = "msgspec", specifier = ">=0.19.0" },
