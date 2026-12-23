@@ -23,6 +23,8 @@ from disnake.ui import (
     Button as _Button,
     Checkbox,
     CheckboxGroup,
+    Collapsible,
+    CollapsibleItem,
     Container,
     File,
     FileUpload,
@@ -41,8 +43,11 @@ from app.typeshed import MessageInteraction, ModalInteraction
 
 if TYPE_CHECKING:
     from disnake.components import MediaItemInput
-    from disnake.ui._types import MessageComponents as _MessageComponents
-    from disnake.ui.container import ContainerChildUIComponent as _ContainerChildUIComponent
+    from disnake.ui._types import (
+        CollapsibleItemChildUIComponent as _CollapsibleItemChildUIComponent,
+        ContainerChildUIComponent as _ContainerChildUIComponent,
+        MessageComponents as _MessageComponents,
+    )
 
 __all__ = (
     "ActionButton",
@@ -50,7 +55,11 @@ __all__ = (
     "ButtonStyle",
     "Checkbox",
     "CheckboxGroup",
+    "Collapsible",
+    "CollapsibleItem",
+    "CollapsibleItemChild",
     "Container",
+    "ContainerChild",
     "File",
     "FileUpload",
     "GroupOption",
@@ -89,6 +98,7 @@ type ActionButtonStyle = Literal[
     ButtonStyle.danger,
 ]
 type ContainerChild = _ContainerChildUIComponent
+type CollapsibleItemChild = _CollapsibleItemChildUIComponent
 
 
 def container(

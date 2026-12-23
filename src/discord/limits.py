@@ -78,6 +78,8 @@ class ComponentLimits:
     """Maximum length of a :class:`~disnake.GroupOption`'s label."""
     group_option_description: Final = 100
     """Maximum length of a :class:`~disnake.GroupOption`'s description."""
+    collapsible_items: Final = 10
+    """Maximum number of :class:`~disnake.ui.CollapsibleItem` s in a :class:`~disnake.ui.Collapsible`."""
 
 
 class InteractionLimits:
