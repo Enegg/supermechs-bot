@@ -5,7 +5,7 @@ from collections import abc
 from difflib import SequenceMatcher
 from functools import partial
 from itertools import islice
-from typing import Final, Literal, NamedTuple, cast as type_cast
+from typing import Annotated, Final, Literal, NamedTuple, cast as type_cast
 from typing_extensions import TypedDict
 
 from discord import (
@@ -548,10 +548,12 @@ def item_name_autocomplete(
 @plugin.slash_command(name="item")
 async def slash_item(
     inter: CommandInteraction,
-    name: str = commands.Param(autocomplete=partial(item_name_autocomplete, reloaded=True)),
-    slot: str | None = commands.Param(None, choices=SLOT_CHOICES),
-    element: str | None = commands.Param(None, choices=ELEMENT_CHOICES),
-    rarity: str | None = commands.Param(None, choices=TIER_CHOICES),
+    name: Annotated[
+        str, commands.Param(autocomplete=partial(item_name_autocomplete, reloaded=True))
+    ],
+    slot: Annotated[str | None, commands.Param(choices=SLOT_CHOICES)] = None,
+    element: Annotated[str | None, commands.Param(choices=ELEMENT_CHOICES)] = None,
+    rarity: Annotated[str | None, commands.Param(choices=TIER_CHOICES)] = None,
 ) -> None:
     """Lookup item info. {{ ITEM }}
 
@@ -981,10 +983,12 @@ class LegacyComponentIds:
 @plugin.slash_command(name="legacy-item")
 async def slash_legacy_item(
     inter: CommandInteraction,
-    name: str = commands.Param(autocomplete=partial(item_name_autocomplete, reloaded=False)),
-    slot: str | None = commands.Param(None, choices=SLOT_CHOICES),
-    element: str | None = commands.Param(None, choices=LEGACY_ELEMENT_CHOICES),
-    rarity: str | None = commands.Param(None, choices=LEGACY_TIER_CHOICES),
+    name: Annotated[
+        str, commands.Param(autocomplete=partial(item_name_autocomplete, reloaded=False))
+    ],
+    slot: Annotated[str | None, commands.Param(choices=SLOT_CHOICES)] = None,
+    element: Annotated[str | None, commands.Param(choices=LEGACY_ELEMENT_CHOICES)] = None,
+    rarity: Annotated[str | None, commands.Param(choices=LEGACY_TIER_CHOICES)] = None,
 ) -> None:
     """Lookup legacy item info.
 

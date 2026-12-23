@@ -116,7 +116,6 @@ builtins-ignorelist = ["id", "format", "input", "type"]
 extend-immutable-calls = [
     "typing.cast",
     "disnake.Color",
-    "disnake.ext.commands.Param",
     "app.cattrs_utils.ByteSize",
 ]
 
