@@ -1,7 +1,6 @@
 import asyncio
 import logging
 import signal
-from functools import partial
 
 import anyio
 import anyio.abc
@@ -89,9 +88,6 @@ async def main() -> None:
         # NOTE: Client/Bot instance needs async context. Lets make that clear.
         loop=loop,
     )
-    if CONFIG.indev:
-        bot.get_global_command_named = partial(bot.get_guild_command_named, CONFIG.dev_guild_id)
-
     # this patch has to be done mostly because plugins call this method with no opt-out
     bot._schedule_delayed_command_sync = lambda: None  # pyright: ignore[reportPrivateUsage]
 
